@@ -22,7 +22,7 @@ import com.paperly.app.domain.reader.lookFor
 import kotlinx.coroutines.launch
 
 private const val QUICK_HEIGHT = 0.09f // about three text lines, as a fraction of the page height
-private const val QUICK_WIDTH = 0.4f // starting length of the box, as a fraction of the page width
+private const val QUICK_WIDTH = 0.2f // starting length of the box, as a fraction of the page width
 private const val QUICK_MIN_WIDTH = 0.05f
 private const val QUICK_HALF = 0.5f
 private const val QUICK_SLOP_FACTOR = 2

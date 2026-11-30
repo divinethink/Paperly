@@ -4,16 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -148,26 +144,25 @@ internal fun ScanFolderCell(item: ScanFolderItem, height: Dp, onOpen: (String) -
     }
 }
 
-private val ChipNameMaxWidth = 130.dp
-
-/** Grid views: all folders in one slim row that scrolls sideways, so the documents start higher up the screen. */
+/** Grid views: folders as small tiles, two per row (no sideways swipe), so the documents start higher up. */
 @Composable
 internal fun ScanFolderChips(folders: List<ScanFolderItem>, onOpen: (String) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        items(folders, key = { it.id }) { folder -> ScanFolderChip(folder, onOpen) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        folders.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { folder -> ScanFolderChip(folder, onOpen, Modifier.weight(1f)) }
+                if (pair.size == 1) Box(Modifier.weight(1f))
+            }
+        }
     }
 }
 
 @Composable
-private fun ScanFolderChip(item: ScanFolderItem, onOpen: (String) -> Unit) {
+private fun ScanFolderChip(item: ScanFolderItem, onOpen: (String) -> Unit, modifier: Modifier) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = Modifier.clickable(role = Role.Button) { onOpen(item.id) },
+        modifier = modifier.clickable(role = Role.Button) { onOpen(item.id) },
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -180,14 +175,13 @@ private fun ScanFolderChip(item: ScanFolderItem, onOpen: (String) -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp),
             )
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     item.name,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = ChipNameMaxWidth),
                 )
                 Text(
                     pluralStringResource(R.plurals.scan_folder_documents, item.count, item.count),
