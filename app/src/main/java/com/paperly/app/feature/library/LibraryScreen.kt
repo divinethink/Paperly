@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +43,7 @@ import com.paperly.app.R
 import com.paperly.app.core.model.DocumentType
 import com.paperly.app.domain.document.Document
 import com.paperly.app.domain.document.LibraryType
+import com.paperly.app.domain.document.LibraryView
 import com.paperly.app.domain.folder.MAX_FOLDER_DEPTH
 import com.paperly.app.feature.common.EmptyState
 import com.paperly.app.feature.common.ErrorRetry
@@ -114,19 +117,21 @@ fun LibraryScreen(
                 val info = folderHeaderInfo(title, state, viewModel, newFolder)
                 FolderHeader(state, info, folderUi, navigation, startImport)
             } else {
+                val search = HeaderSearch(
+                    state.query,
+                    viewModel::setQuery,
+                    state.view,
+                    FilterControl(state.filter, viewModel::setFilter),
+                )
                 val header = HeaderInfo(
                     libraryTitle,
                     state.totalCount.takeIf { state.load == LibraryLoad.Ready },
                     state.isImporting,
                     viewModel.type,
+                    search,
                 )
                 LibraryHeader(header, navigation, canAddFolder, newFolder, startImport)
             }
-        }
-        // Inside a folder the search lives in the header, so the page stays clean
-        if (!inFolder) {
-            val filter = FilterControl(state.filter, viewModel::setFilter)
-            SearchRow(state.query, viewModel::setQuery, state.view, filter)
         }
         // "Continue reading" is a reading shortcut: not shown on the Scanned tab
         if (viewModel.type != LibraryType.SCAN) {
@@ -191,7 +196,21 @@ private fun LibraryEmpty(state: LibraryUiState, type: LibraryType, listActions: 
 }
 
 /** What the header shows, grouped so [LibraryHeader] stays under the parameter-count limit. */
-private class HeaderInfo(val title: String, val count: Int?, val isImporting: Boolean, val type: LibraryType)
+private class HeaderInfo(
+    val title: String,
+    val count: Int?,
+    val isImporting: Boolean,
+    val type: LibraryType,
+    val search: HeaderSearch,
+)
+
+/** Search text, sort/view choice and filter: the search and sort icons of the header use these. */
+private class HeaderSearch(
+    val query: String,
+    val onQuery: (String) -> Unit,
+    val view: LibraryView,
+    val filter: FilterControl,
+)
 
 @Composable
 private fun LibraryHeader(
@@ -201,42 +220,61 @@ private fun LibraryHeader(
     onNewFolder: () -> Unit,
     onImport: (ImportKind) -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(info.search.query.isNotEmpty()) }
+    val closeSearch = {
+        searching = false
+        info.search.onQuery("")
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
     // Notebloc-style teal title bar; the background also paints the status-bar area.
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Row(
             Modifier.fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = if (searching) 4.dp else 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                info.title + (info.count?.let { " ($it)" } ?: ""),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            ImportAction(info.type, enabled = !info.isImporting, onImport = onImport)
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.library_more))
+            if (searching) {
+                FolderSearchBar(info.search.query, info.search.onQuery, closeSearch)
+            } else {
+                Text(
+                    info.title + (info.count?.let { " ($it)" } ?: ""),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                IconButton(onClick = { searching = true }) {
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_hint))
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    if (canAddFolder) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.folder_new)) },
-                            onClick = {
-                                menuOpen = false
-                                onNewFolder()
-                            },
-                        )
-                    }
-                    LibraryMenuItems(info.type == LibraryType.SCAN, navigation) { menuOpen = false }
-                }
+                SortButton(info.search.view, info.search.filter, container = Color.Transparent)
+                ImportAction(info.type, enabled = !info.isImporting, onImport = onImport)
+                HeaderMenu(info.type, navigation, canAddFolder, onNewFolder)
             }
+        }
+    }
+}
+
+@Composable
+private fun HeaderMenu(type: LibraryType, navigation: LibraryNavigation, canAddFolder: Boolean, onNewFolder: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.library_more))
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (canAddFolder) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.folder_new)) },
+                    onClick = {
+                        menuOpen = false
+                        onNewFolder()
+                    },
+                )
+            }
+            LibraryMenuItems(type == LibraryType.SCAN, navigation) { menuOpen = false }
         }
     }
 }

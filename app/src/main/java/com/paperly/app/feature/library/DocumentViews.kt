@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -45,16 +46,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.paperly.app.R
 import com.paperly.app.domain.document.Document
 import com.paperly.app.domain.document.LibraryLayout
 import com.paperly.app.feature.common.documentMeta
 
-private val GridCoverHeight = 96.dp
+private val GridCoverHeight = 100.dp
 private val RowCoverWidth = 56.dp
 private val RowCoverHeight = 76.dp
 
-/** PDF / EPUB tabs: small 4-column covers or one row per document (the choice is saved in the sort menu). */
+/** PDF / EPUB tabs: 3-column covers or one row per document (the choice is saved in the sort menu). */
 @Composable
 internal fun DocumentList(
     state: LibraryUiState,
@@ -84,8 +86,8 @@ private fun DocumentGrid(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(state.scanFolders, key = { "folder:" + it.id }) {
-            ScanFolderCell(it, GridCoverHeight, onOpenFolder)
+        if (state.scanFolders.isNotEmpty()) {
+            item(key = "folders", span = { GridItemSpan(maxLineSpan) }) { ScanFolderChips(state.scanFolders, onOpenFolder) }
         }
         items(state.documents, key = { it.id }) { doc ->
             Box(Modifier.animateItem()) { GridCard(doc, doc.id in state.finishedIds, actions, batch, covers) }
@@ -125,6 +127,7 @@ private fun GridCard(
         Text(
             doc.title,
             style = MaterialTheme.typography.labelMedium,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -133,6 +136,7 @@ private fun GridCard(
         Text(
             documentMeta(context, doc),
             style = MaterialTheme.typography.labelSmall,
+            fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

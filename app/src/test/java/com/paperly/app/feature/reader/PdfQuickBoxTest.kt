@@ -8,7 +8,7 @@ class PdfQuickBoxTest {
     private val eps = 1e-5f
 
     @Test
-    fun pressWithoutDragIsAOneLineBoxCentredOnTheFinger() {
+    fun pressWithoutDragIsAThreeLineBoxCentredOnTheFinger() {
         val r = quickBoxRect(0.5f, 0.5f, null)
         assertEquals(0.5f, (r.left + r.right) / 2, 1e-5f)
         assertEquals(0.5f, (r.top + r.bottom) / 2, 1e-5f)

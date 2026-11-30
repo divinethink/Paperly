@@ -96,7 +96,7 @@ internal fun FolderHeader(
 }
 
 @Composable
-private fun RowScope.FolderSearchBar(
+internal fun RowScope.FolderSearchBar(
     query: String,
     onQuery: (String) -> Unit,
     onClose: () -> Unit,

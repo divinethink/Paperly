@@ -47,17 +47,17 @@ import com.paperly.app.R
 import com.paperly.app.domain.document.Document
 import com.paperly.app.feature.scanner.LocalOpenScanPages
 
-/** Columns of the PDF and EPUB Grid views: small covers, 4 per row. */
-internal const val LIBRARY_GRID_COLUMNS = 4
+/** Columns of the PDF and EPUB Grid views: bigger covers, 3 per row. */
+internal const val LIBRARY_GRID_COLUMNS = 3
 
 /** The Scanned Grid has 3 per row: its titles are long ("Scan 2026-11-30 11:50") and need room. */
 private const val SCAN_GRID_COLUMNS = 3
 private const val MENU_BUTTON_ALPHA = 0.85f
-private val ScanGridCoverHeight = 140.dp
+private val ScanGridCoverHeight = 100.dp
 private val GridMenuButton = 30.dp
 private val ScanStackStep = 4.dp
 
-/** Scanned tab, Grid view: covers in three columns; folders are full-width rows above them. Tap opens pages. */
+/** Scanned tab, Grid view: covers in three columns; folders are one slim sideways row above them. Tap opens pages. */
 @Composable
 internal fun ScanDocumentGrid(
     state: LibraryUiState,
@@ -72,8 +72,8 @@ internal fun ScanDocumentGrid(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(state.scanFolders, key = { "folder:" + it.id }, span = { GridItemSpan(maxLineSpan) }) {
-            ScanFolderRow(it, onOpenFolder)
+        if (state.scanFolders.isNotEmpty()) {
+            item(key = "folders", span = { GridItemSpan(maxLineSpan) }) { ScanFolderChips(state.scanFolders, onOpenFolder) }
         }
         items(state.documents, key = { it.id }) { doc ->
             Box(Modifier.animateItem()) { ScanGridCell(doc, actions, batch, covers) }
@@ -99,8 +99,8 @@ private fun ScanGridCell(doc: Document, actions: DocumentActions, batch: BatchSt
         Text(
             doc.title,
             style = MaterialTheme.typography.labelMedium,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp),
@@ -108,7 +108,7 @@ private fun ScanGridCell(doc: Document, actions: DocumentActions, batch: BatchSt
         Text(
             gridDetail(doc, pages),
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

@@ -21,7 +21,7 @@ import com.paperly.app.domain.reader.MatchRect
 import com.paperly.app.domain.reader.lookFor
 import kotlinx.coroutines.launch
 
-private const val QUICK_HEIGHT = 0.03f // about one text line, as a fraction of the page height
+private const val QUICK_HEIGHT = 0.09f // about three text lines, as a fraction of the page height
 private const val QUICK_WIDTH = 0.4f // starting length of the box, as a fraction of the page width
 private const val QUICK_MIN_WIDTH = 0.05f
 private const val QUICK_HALF = 0.5f
@@ -30,13 +30,13 @@ private val QuickGap = 36.dp // the menu sits about two text lines above the box
 private const val QUICK_BELOW_FACTOR = 0.5f // below the box there are no round handles, so less room is needed
 
 /**
- * Long-press on a page with no readable text layer (scan, image PDF, Bijoy text) drops a one-line box here; the
+ * Long-press on a page with no readable text layer (scan, image PDF, Bijoy text) drops a three-line box here; the
  * floating menu then saves it in one tap. Reuses the pending-part box (resize / move / remove) and the annotate style.
  */
 data class QuickHooks(val onStart: (Int, MatchRect) -> Unit, val onCancel: () -> Unit)
 
 /**
- * The one-line box for a long-press at ([x], [y]) (page fractions). Without [endX] it is centred on the finger;
+ * The three-line box for a long-press at ([x], [y]) (page fractions). Without [endX] it is centred on the finger;
  * dragging sideways makes it run from the press point to [endX]. Always inside the page.
  */
 internal fun quickBoxRect(x: Float, y: Float, endX: Float?): MatchRect {
