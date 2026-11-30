@@ -73,7 +73,9 @@ internal fun ScanDocumentGrid(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.scanFolders.isNotEmpty()) {
-            item(key = "folders", span = { GridItemSpan(maxLineSpan) }) { ScanFolderChips(state.scanFolders, onOpenFolder) }
+            item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
+                ScanFolderChips(state.scanFolders, onOpenFolder)
+            }
         }
         items(state.documents, key = { it.id }) { doc ->
             Box(Modifier.animateItem()) { ScanGridCell(doc, actions, batch, covers) }

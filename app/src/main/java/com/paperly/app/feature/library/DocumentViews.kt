@@ -87,7 +87,9 @@ private fun DocumentGrid(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.scanFolders.isNotEmpty()) {
-            item(key = "folders", span = { GridItemSpan(maxLineSpan) }) { ScanFolderChips(state.scanFolders, onOpenFolder) }
+            item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
+                ScanFolderChips(state.scanFolders, onOpenFolder)
+            }
         }
         items(state.documents, key = { it.id }) { doc ->
             Box(Modifier.animateItem()) { GridCard(doc, doc.id in state.finishedIds, actions, batch, covers) }

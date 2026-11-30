@@ -117,19 +117,9 @@ fun LibraryScreen(
                 val info = folderHeaderInfo(title, state, viewModel, newFolder)
                 FolderHeader(state, info, folderUi, navigation, startImport)
             } else {
-                val search = HeaderSearch(
-                    state.query,
-                    viewModel::setQuery,
-                    state.view,
-                    FilterControl(state.filter, viewModel::setFilter),
-                )
-                val header = HeaderInfo(
-                    libraryTitle,
-                    state.totalCount.takeIf { state.load == LibraryLoad.Ready },
-                    state.isImporting,
-                    viewModel.type,
-                    search,
-                )
+                val filter = FilterControl(state.filter, viewModel::setFilter)
+                val search = HeaderSearch(state.query, viewModel::setQuery, state.view, filter)
+                val header = HeaderInfo(libraryTitle, count, state.isImporting, viewModel.type, search)
                 LibraryHeader(header, navigation, canAddFolder, newFolder, startImport)
             }
         }
@@ -258,7 +248,12 @@ private fun LibraryHeader(
 }
 
 @Composable
-private fun HeaderMenu(type: LibraryType, navigation: LibraryNavigation, canAddFolder: Boolean, onNewFolder: () -> Unit) {
+private fun HeaderMenu(
+    type: LibraryType,
+    navigation: LibraryNavigation,
+    canAddFolder: Boolean,
+    onNewFolder: () -> Unit,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menuOpen = true }) {
