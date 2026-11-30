@@ -4,7 +4,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 
 /** Rest time before select / quick box starts; longer than the system long-press, so reading touches pass. */
-internal const val HOLD_PRESS_MS = 700L
+internal const val HOLD_PRESS_MS = 550L
 
 /**
  * Waits for [down] to be held still for [HOLD_PRESS_MS]. Returns [down] when it was, and null when the finger
