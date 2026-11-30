@@ -7,18 +7,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.paperly.app.R
 import com.paperly.app.core.ui.icons.ArticleGlyph
 import com.paperly.app.core.ui.icons.CameraGlyph
-import com.paperly.app.core.ui.icons.DownloadGlyph
 import com.paperly.app.domain.document.LibraryType
 import com.paperly.app.feature.common.EmptyIcon
 import com.paperly.app.feature.common.EmptyState
@@ -118,12 +121,10 @@ private fun ImportMenu(items: List<Pair<Int, ImportKind>>, enabled: Boolean, onI
 
 @Composable
 private fun ImportIcon(enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            DownloadGlyph,
-            contentDescription = stringResource(R.string.library_import),
-            modifier = Modifier.size(24.dp),
-        )
+    TextButton(onClick = onClick, enabled = enabled) {
+        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.library_add_file), style = MaterialTheme.typography.titleSmall)
     }
 }
 

@@ -63,6 +63,7 @@
 
     <string name="library_title">My Docs (%1$d)</string>
     <string name="library_import">Import</string>
+    <string name="library_add_file">Add file</string>
     <string name="library_empty">No documents yet — Import or Scan</string>
     <string name="import_error_unsupported">Only PDF and EPUB files are supported</string>
     <string name="import_error_failed">Import failed. Please try again</string>
@@ -541,9 +542,15 @@
     <string name="phone_open_title">Open from phone</string>
     <string name="phone_add_folder">Add folder</string>
     <string name="phone_close">Close</string>
-    <string name="phone_remove_folder">Remove this folder</string>
+    <string name="phone_remove_folder">Remove folder</string>
+    <string name="phone_remove_title">Remove this folder?</string>
+    <string name="phone_remove_body">Paperly will forget \"%1$s\". Your files stay on the phone.</string>
+    <string name="phone_remove_confirm">Remove</string>
+    <string name="phone_cancel">Cancel</string>
+    <string name="phone_change_folder">Change</string>
+    <string name="phone_folders_title">Your folders</string>
     <string name="phone_no_folder">Add a folder on this phone to see its files here. Paperly only reads the folder you choose.</string>
-    <string name="phone_folder_gone">This folder is not available any more. Remove it, or add it again.</string>
+    <string name="phone_folder_gone">This folder is not available any more. Tap Change, then remove it or add it again.</string>
     <string name="phone_empty_pdf">No PDF files in this folder.</string>
     <string name="phone_empty_epub">No EPUB files in this folder.</string>
     <string name="phone_open_failed">Couldn\'t open this file.</string>

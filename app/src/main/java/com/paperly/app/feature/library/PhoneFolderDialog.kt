@@ -1,40 +1,44 @@
 package com.paperly.app.feature.library
 
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paperly.app.R
 import com.paperly.app.core.file.RecentKind
 import com.paperly.app.data.phone.PhoneFile
+import com.paperly.app.data.phone.PhoneFolder
 import com.paperly.app.domain.document.LibraryType
-import java.text.DateFormat
-import java.util.Date
 
 /** The file kind a Library tab can open from the phone; the Scanned tab has none. */
 internal fun LibraryType.phoneKind(): RecentKind? = when (this) {
@@ -44,8 +48,8 @@ internal fun LibraryType.phoneKind(): RecentKind? = when (this) {
 }
 
 /**
- * "Open from phone": pick a folder once (the app remembers it), then tap a PDF/EPUB in it to read it without
- * importing. [onOpenReader] gets the Reader id of the opened file.
+ * "Open from phone": a full-screen page. Pick a folder once (the app remembers it), then tap a PDF/EPUB in it to read
+ * it without importing. [onOpenReader] gets the Reader id of the opened file.
  */
 @Composable
 internal fun PhoneFolderDialog(kind: RecentKind, onOpenReader: (String) -> Unit, onDismiss: () -> Unit) {
@@ -55,43 +59,92 @@ internal fun PhoneFolderDialog(kind: RecentKind, onOpenReader: (String) -> Unit,
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) viewModel.addFolder(tree)
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.phone_open_title)) },
-        text = {
-            PhoneDialogBody(ui, kind, viewModel) { file ->
-                viewModel.open(file) { id ->
-                    onDismiss()
-                    onOpenReader(id)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize()) {
+                PhoneTopBar(onDismiss)
+                Box(Modifier.weight(1f)) {
+                    PhoneBody(ui, kind, viewModel) { file ->
+                        viewModel.open(file) { id ->
+                            onDismiss()
+                            onOpenReader(id)
+                        }
+                    }
+                }
+                Button(
+                    onClick = { picker.launch(ui.pickerStart) },
+                    enabled = ui.canAdd,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
+                ) {
+                    Text(stringResource(R.string.phone_add_folder), style = MaterialTheme.typography.titleMedium)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { picker.launch(ui.pickerStart) }, enabled = ui.canAdd) {
-                Text(stringResource(R.string.phone_add_folder))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.phone_close)) } },
-    )
+        }
+    }
 }
 
 @Composable
-private fun PhoneDialogBody(
-    ui: PhoneUi,
-    kind: RecentKind,
-    viewModel: PhoneFolderViewModel,
-    onOpen: (PhoneFile) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (ui.folders.isNotEmpty()) FolderChips(ui, viewModel)
-        ui.message?.let { Text(stringResource(it.res), color = MaterialTheme.colorScheme.error) }
-        when (val files = ui.files) {
-            PhoneFiles.NoFolder -> Note(R.string.phone_no_folder)
-            PhoneFiles.Loading -> CircularProgressIndicator()
-            PhoneFiles.Unavailable -> Note(R.string.phone_folder_gone)
-            is PhoneFiles.Ready ->
-                if (files.files.isEmpty()) Note(kind.emptyRes()) else FileList(files.files, ui.opening, onOpen)
+private fun PhoneTopBar(onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClose) {
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.phone_close))
         }
+        Text(stringResource(R.string.phone_open_title), style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun PhoneBody(ui: PhoneUi, kind: RecentKind, viewModel: PhoneFolderViewModel, onOpen: (PhoneFile) -> Unit) {
+    var showFolders by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<PhoneFolder?>(null) }
+    removing?.let { folder ->
+        RemoveFolderDialog(
+            folder,
+            onConfirm = {
+                viewModel.removeFolder(folder.uri)
+                removing = null
+            },
+            onCancel = { removing = null },
+        )
+    }
+    Column(Modifier.fillMaxSize()) {
+        ui.message?.let {
+            Text(
+                stringResource(it.res),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        val current = ui.folders.firstOrNull { it.uri == ui.selected }
+        when {
+            ui.folders.isEmpty() -> Note(R.string.phone_no_folder)
+            showFolders || current == null -> FolderList(
+                folders = ui.folders,
+                selected = ui.selected,
+                onChoose = {
+                    viewModel.choose(it)
+                    showFolders = false
+                },
+                onRemove = { removing = it },
+            )
+            else -> {
+                CurrentFolderCard(current, onChange = { showFolders = true })
+                FileArea(ui, kind, onOpen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileArea(ui: PhoneUi, kind: RecentKind, onOpen: (PhoneFile) -> Unit) {
+    when (val files = ui.files) {
+        PhoneFiles.NoFolder -> Unit
+        PhoneFiles.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        PhoneFiles.Unavailable -> Note(R.string.phone_folder_gone)
+        is PhoneFiles.Ready ->
+            if (files.files.isEmpty()) Note(kind.emptyRes()) else FileList(files.files, ui.opening, onOpen)
     }
 }
 
@@ -103,56 +156,11 @@ private fun RecentKind.emptyRes(): Int = when (this) {
 
 @Composable
 private fun Note(@StringRes res: Int) {
-    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
+    Text(
+        stringResource(res),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+    )
 }
 
-@Composable
-private fun FolderChips(ui: PhoneUi, viewModel: PhoneFolderViewModel) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(ui.folders, key = { it.uri }) { folder ->
-            FilterChip(
-                selected = folder.uri == ui.selected,
-                onClick = { viewModel.choose(folder.uri) },
-                label = { Text(folder.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            )
-        }
-    }
-    ui.selected?.let { selected ->
-        TextButton(onClick = { viewModel.removeFolder(selected) }) {
-            Text(stringResource(R.string.phone_remove_folder))
-        }
-    }
-}
-
-@Composable
-private fun FileList(files: List<PhoneFile>, opening: Boolean, onOpen: (PhoneFile) -> Unit) {
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
-        items(files, key = { it.uri }) { file ->
-            Column(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(enabled = !opening) { onOpen(file) }
-                    .padding(vertical = 8.dp),
-            ) {
-                Text(
-                    file.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    fileDetail(file),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun fileDetail(file: PhoneFile): String {
-    val size = Formatter.formatShortFileSize(LocalContext.current, file.size)
-    if (file.modified <= 0L) return size
-    return size + " · " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(file.modified))
-}
