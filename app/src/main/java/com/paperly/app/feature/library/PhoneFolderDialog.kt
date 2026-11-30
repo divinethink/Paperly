@@ -85,7 +85,10 @@ internal fun PhoneFolderDialog(kind: RecentKind, onOpenReader: (String) -> Unit,
 
 @Composable
 private fun PhoneTopBar(onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconButton(onClick = onClose) {
             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.phone_close))
         }
