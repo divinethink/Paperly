@@ -18,7 +18,12 @@ class DeviceRecentHistoryTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun entry(checksum: String, openedAt: Long, page: Int? = null, kind: RecentKind = RecentKind.PDF): DeviceRecent {
+    private fun entry(
+        checksum: String,
+        openedAt: Long,
+        page: Int? = null,
+        kind: RecentKind = RecentKind.PDF,
+    ): DeviceRecent {
         val safe = checksum.filter { it.isLetterOrDigit() }
         val file = tmp.newFile("$safe-${kind.key}.${kind.ext}").apply { writeText("%PDF-$safe") }
         return DeviceRecent(kind, "Book $checksum", checksum, openedAt, page, file)

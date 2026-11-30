@@ -25,7 +25,7 @@ import com.paperly.app.R
 import com.paperly.app.core.file.DeviceRecent
 import kotlinx.coroutines.flow.StateFlow
 
-/** What a tap does in "Continue from device": the current file, an older one (by checksum), or removing an older one. */
+/** What a tap does in "Continue from device": open the current file, open an older one, or remove an older one. */
 internal class DeviceContinueActions(
     val onOpen: () -> Unit,
     val onOpenOlder: (String) -> Unit,
