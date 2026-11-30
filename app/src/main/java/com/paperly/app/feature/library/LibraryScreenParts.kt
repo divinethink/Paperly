@@ -51,7 +51,6 @@ internal fun folderUi(
     state: LibraryUiState,
     viewModel: LibraryViewModel,
     organize: OrganizeViewModel,
-    navigation: LibraryNavigation,
     showDialog: (LibraryDialog) -> Unit,
 ) = FolderUi(
     onSelect = viewModel::selectFolder,
@@ -61,6 +60,4 @@ internal fun folderUi(
         deleteFolderAction(state, it, organize)?.let(showDialog)
         if (!it) viewModel.selectFolder(state.parentFolderId())
     },
-    onScan = navigation.onScan,
-    onGallery = navigation.onScanGallery,
 )

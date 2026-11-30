@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,13 +68,17 @@ private fun LibraryView.arrow(sort: LibrarySort): String = when {
 
 /** Sort icon button with a dropdown (re-picking the active sort flips direction); the choice persists. */
 @Composable
-internal fun SortButton(view: LibraryView, controls: LibraryViewViewModel = hiltViewModel()) {
+internal fun SortButton(
+    view: LibraryView,
+    container: Color = MaterialTheme.colorScheme.surfaceVariant,
+    controls: LibraryViewViewModel = hiltViewModel(),
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         Surface(
             onClick = { menuOpen = true },
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = container,
             modifier = Modifier.size(SortButtonSize),
         ) {
             Box(contentAlignment = Alignment.Center) {

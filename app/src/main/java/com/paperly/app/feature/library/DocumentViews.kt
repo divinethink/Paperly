@@ -88,7 +88,7 @@ private fun DocumentGrid(
             ScanFolderCell(it, GridCoverHeight, onOpenFolder)
         }
         items(state.documents, key = { it.id }) { doc ->
-            GridCard(doc, doc.id in state.finishedIds, actions, batch, covers)
+            Box(Modifier.animateItem()) { GridCard(doc, doc.id in state.finishedIds, actions, batch, covers) }
         }
     }
 }
@@ -168,8 +168,10 @@ private fun DocumentRows(
     LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         items(state.scanFolders, key = { "folder:" + it.id }) { ScanFolderRow(it, onOpenFolder) }
         items(state.documents, key = { it.id }) { doc ->
-            SwipeRow(doc, actions, batch) { DocumentRow(doc, doc.id in state.finishedIds, actions, batch, covers) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.animateItem()) {
+                SwipeRow(doc, actions, batch) { DocumentRow(doc, doc.id in state.finishedIds, actions, batch, covers) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }

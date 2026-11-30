@@ -80,7 +80,6 @@ fun LibraryScreen(
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
     val batch = rememberBatchState()
     val libraryTitle = stringResource(viewModel.type.nameRes())
-    val isScanTab = viewModel.type == LibraryType.SCAN
     LibraryTabEffects(viewModel, navigation.onShowTab)
     val startImport = rememberImportStarter(viewModel, navigation.onOpenReader)
     val actions = DocumentActions(
@@ -99,26 +98,36 @@ fun LibraryScreen(
     BackHandler(enabled = state.selectedFolderId != null) {
         viewModel.selectFolder(state.parentFolderId())
     }
-    val folderUi = folderUi(state, viewModel, organize, navigation) { dialog = it }
+    val folderUi = folderUi(state, viewModel, organize) { dialog = it }
     val listActions = ListActions(startImport, navigation.onScan, viewModel::retry, viewModel::selectFolder)
 
     Column(Modifier.fillMaxSize()) {
+        val inFolder = state.openFolder() != null
         if (batch.active) {
             Box(Modifier.statusBarsPadding()) { BatchBar(batch, state.documents, state.folders) }
         } else {
-            val header = HeaderInfo(
-                libraryTitle,
-                state.totalCount.takeIf { state.load == LibraryLoad.Ready },
-                state.isImporting,
-                viewModel.type,
-            )
+            val count = state.totalCount.takeIf { state.load == LibraryLoad.Ready }
+            val title = libraryTitle + (count?.let { " ($it)" } ?: "")
             val canAddFolder = state.folderPath.size < MAX_FOLDER_DEPTH
             val newFolder = { dialog = LibraryDialog.NewFolder(state.selectedFolderId) }
-            LibraryHeader(header, navigation, canAddFolder, newFolder, startImport)
+            if (inFolder) {
+                val info = FolderHeaderInfo(
+                    title, viewModel.type, state.isImporting, canAddFolder, newFolder, viewModel::setQuery,
+                )
+                FolderHeader(state, info, folderUi, navigation, startImport)
+            } else {
+                val header = HeaderInfo(
+                    libraryTitle,
+                    state.totalCount.takeIf { state.load == LibraryLoad.Ready },
+                    state.isImporting,
+                    viewModel.type,
+                )
+                LibraryHeader(header, navigation, canAddFolder, newFolder, startImport)
+            }
         }
-        SearchRow(state.query, viewModel::setQuery, state.view)
+        // Inside a folder the search lives in the header, so the page stays clean
+        if (!inFolder) SearchRow(state.query, viewModel::setQuery, state.view)
         FilterRow(state.filter, viewModel::setFilter)
-        FolderSection(isScanTab, state, folderUi)
         // "Continue reading" is a reading shortcut: not shown on the Scanned tab
         if (viewModel.type != LibraryType.SCAN) {
             ContinueSection(viewModel.continueReading, state.query, navigation.onOpenReader)
@@ -146,7 +155,7 @@ private fun LibraryList(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().folderEnter(state.selectedFolderId)) {
         when {
             state.load == LibraryLoad.Loading -> LoadingPlaceholder()
             state.load == LibraryLoad.Failed ->

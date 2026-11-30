@@ -229,8 +229,6 @@
     <string name="scan_camera_single">Single page</string>
     <string name="scan_camera_multi">Multi page</string>
     <string name="scan_camera_done">Done (%d)</string>
-    <string name="scan_here">Scan here</string>
-    <string name="scan_here_gallery">Gallery here</string>
     <string name="scan_gallery">Import from gallery</string>
     <string name="scan_edit_unavailable">The pages of this scan were not kept, so they cannot be edited.</string>
     <string name="scan_edit_page_of">Page %1$d of %2$d</string>

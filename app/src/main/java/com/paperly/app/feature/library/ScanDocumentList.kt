@@ -82,8 +82,10 @@ internal fun ScanDocumentList(
         items(state.scanFolders, key = { "folder:" + it.id }) { ScanFolderRow(it, onOpenFolder) }
         if (labels) item(key = "label:documents") { SectionLabel(R.string.scan_section_documents) }
         items(state.documents, key = { it.id }) { doc ->
-            ScanDocumentRow(doc, actions, batch, covers)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.animateItem()) {
+                ScanDocumentRow(doc, actions, batch, covers)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }
