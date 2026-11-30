@@ -42,12 +42,24 @@ internal enum class ImportKind(val mimeTypes: Array<String>) {
     PDF(arrayOf("application/pdf")),
     EPUB(arrayOf("application/epub+zip")),
     WORD(arrayOf(DOCX_MIME)),
+
+    /** Not an import: opens the "Open from phone" folder list (no file picker). */
+    PHONE(emptyArray()),
 }
 
-/** One system file picker for the tab; a Word file goes to the converter, anything else to the normal import. */
+/**
+ * One system file picker for the tab; a Word file goes to the converter, anything else to the normal import.
+ * [ImportKind.PHONE] opens the "Open from phone" dialog (shown from here); [onOpenReader] gets the opened file's id.
+ */
 @Composable
-internal fun rememberImportStarter(viewModel: LibraryViewModel): (ImportKind) -> Unit {
+internal fun rememberImportStarter(
+    viewModel: LibraryViewModel,
+    onOpenReader: (String) -> Unit,
+): (ImportKind) -> Unit {
     val context = LocalContext.current
+    var phoneOpen by remember { mutableStateOf(false) }
+    val phoneKind = viewModel.type.phoneKind()
+    if (phoneOpen && phoneKind != null) PhoneFolderDialog(phoneKind, onOpenReader) { phoneOpen = false }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         when {
             uri == null -> Unit
@@ -55,7 +67,7 @@ internal fun rememberImportStarter(viewModel: LibraryViewModel): (ImportKind) ->
             else -> viewModel.importDocument(uri.toString())
         }
     }
-    return { kind -> picker.launch(kind.mimeTypes) }
+    return { kind -> if (kind == ImportKind.PHONE) phoneOpen = true else picker.launch(kind.mimeTypes) }
 }
 
 @StringRes
@@ -65,33 +77,40 @@ internal fun LibraryType.emptyRes(): Int = when (this) {
     LibraryType.EPUB -> R.string.library_empty_epub
 }
 
+private val PDF_ITEMS = listOf(R.string.import_pdf to ImportKind.PDF, R.string.phone_open_title to ImportKind.PHONE)
+private val EPUB_ITEMS = listOf(
+    R.string.import_epub to ImportKind.EPUB,
+    R.string.import_doc_to_epub to ImportKind.WORD,
+    R.string.phone_open_title to ImportKind.PHONE,
+)
+
 /**
- * Header action. Scanned: none (nothing is imported there). PDF: one import icon. EPUB: the same icon opens a
- * two-item menu, "Import EPUB" and "Doc to EPUB".
+ * Header action. Scanned: none (nothing is imported there). PDF: the import icon opens a menu, "Import PDF" and
+ * "Open from phone". EPUB: the same icon, with "Import EPUB", "Doc to EPUB" and "Open from phone".
  */
 @Composable
 internal fun ImportAction(type: LibraryType, enabled: Boolean, onImport: (ImportKind) -> Unit) {
     when (type) {
         LibraryType.SCAN -> Unit
-        LibraryType.PDF -> ImportIcon(enabled) { onImport(ImportKind.PDF) }
-        LibraryType.EPUB -> {
-            var open by remember { mutableStateOf(false) }
-            Box {
-                ImportIcon(enabled) { open = true }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    val pick = { kind: ImportKind ->
+        LibraryType.PDF -> ImportMenu(PDF_ITEMS, enabled, onImport)
+        LibraryType.EPUB -> ImportMenu(EPUB_ITEMS, enabled, onImport)
+    }
+}
+
+@Composable
+private fun ImportMenu(items: List<Pair<Int, ImportKind>>, enabled: Boolean, onImport: (ImportKind) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ImportIcon(enabled) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            items.forEach { (label, kind) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    onClick = {
                         open = false
                         onImport(kind)
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.import_epub)) },
-                        onClick = { pick(ImportKind.EPUB) },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.import_doc_to_epub)) },
-                        onClick = { pick(ImportKind.WORD) },
-                    )
-                }
+                    },
+                )
             }
         }
     }

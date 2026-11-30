@@ -538,6 +538,16 @@
     <string name="device_continue_page">Page %1$d</string>
     <string name="device_history_label">Earlier from this phone</string>
     <string name="device_history_remove">Remove from this list</string>
+    <string name="phone_open_title">Open from phone</string>
+    <string name="phone_add_folder">Add folder</string>
+    <string name="phone_close">Close</string>
+    <string name="phone_remove_folder">Remove this folder</string>
+    <string name="phone_no_folder">Add a folder on this phone to see its files here. Paperly only reads the folder you choose.</string>
+    <string name="phone_folder_gone">This folder is not available any more. Remove it, or add it again.</string>
+    <string name="phone_empty_pdf">No PDF files in this folder.</string>
+    <string name="phone_empty_epub">No EPUB files in this folder.</string>
+    <string name="phone_open_failed">Couldn\'t open this file.</string>
+    <string name="phone_too_many_folders">You can keep up to 8 folders. Remove one first.</string>
     <string name="settings_reading_header">Reading</string>
     <string name="settings_reading_today">Read today: %1$d min</string>
     <string name="reader_comfort">Brightness and comfort</string>

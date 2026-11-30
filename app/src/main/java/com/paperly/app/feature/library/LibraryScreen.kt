@@ -82,7 +82,7 @@ fun LibraryScreen(
     val libraryTitle = stringResource(viewModel.type.nameRes())
     val isScanTab = viewModel.type == LibraryType.SCAN
     LibraryTabEffects(viewModel, navigation.onShowTab)
-    val startImport = rememberImportStarter(viewModel)
+    val startImport = rememberImportStarter(viewModel, navigation.onOpenReader)
     val actions = DocumentActions(
         onOpen = { navigation.onOpenReader(it.id) },
         onToggleFavorite = viewModel::toggleFavorite,
