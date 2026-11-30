@@ -548,6 +548,7 @@
     <string name="phone_remove_confirm">Remove</string>
     <string name="phone_cancel">Cancel</string>
     <string name="phone_change_folder">Change</string>
+    <string name="phone_sort_hint">Newest first</string>
     <string name="phone_folders_title">Your folders</string>
     <string name="phone_no_folder">Add a folder on this phone to see its files here. Paperly only reads the folder you choose.</string>
     <string name="phone_folder_gone">This folder is not available any more. Tap Change, then remove it or add it again.</string>
