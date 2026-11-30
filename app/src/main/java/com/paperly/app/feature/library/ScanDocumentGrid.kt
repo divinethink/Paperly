@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -52,9 +52,8 @@ internal const val LIBRARY_GRID_COLUMNS = 3
 
 /** The Scanned Grid has 3 per row: its titles are long ("Scan 2026-11-30 11:50") and need room. */
 private const val SCAN_GRID_COLUMNS = 3
-private const val MENU_BUTTON_ALPHA = 0.85f
-private val ScanGridCoverHeight = 100.dp
-private val GridMenuButton = 30.dp
+private val ScanGridCoverHeight = 120.dp
+private val GridMenuButton = 32.dp
 private val ScanStackStep = 4.dp
 
 /** Scanned tab, Grid view: covers in three columns; folders are one slim sideways row above them. Tap opens pages. */
@@ -69,8 +68,8 @@ internal fun ScanDocumentGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(SCAN_GRID_COLUMNS),
         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = ScanFabClearance),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.scanFolders.isNotEmpty()) {
             item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
@@ -97,24 +96,29 @@ private fun ScanGridCell(doc: Document, actions: DocumentActions, batch: BatchSt
             onLongClick = { batch.toggle(doc.id) },
         ),
     ) {
-        ScanGridCover(doc, pages, covers, batch, actions)
-        Text(
-            doc.title,
-            style = MaterialTheme.typography.labelMedium,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        Text(
-            gridDetail(doc, pages),
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        ScanGridCover(doc, pages, covers, batch)
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    doc.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(
+                    gridDetail(doc, pages),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!batch.active) ScanCardMenu(doc, actions)
+        }
     }
 }
 
@@ -128,19 +132,16 @@ private fun gridDetail(doc: Document, pages: Int?): String {
     }
 }
 
-/** Cover with paper-stack layers behind it (multi-page), page-count chip, favorite star, checkbox and the card menu. */
+/** Cover with paper-stack layers behind it (multi-page), page-count chip, favorite star and checkbox. */
 @Composable
 private fun ScanGridCover(
     doc: Document,
     pages: Int?,
     covers: CoverViewModel,
     batch: BatchState,
-    actions: DocumentActions,
 ) {
     val layers = scanStackLayers(pages)
     val inset = ScanStackStep * layers
-    var menuOpen by remember { mutableStateOf(false) }
-    val export = rememberDocumentExport(doc)
     Box(Modifier.fillMaxWidth().height(ScanGridCoverHeight + inset)) {
         for (i in layers downTo 1) {
             Surface(
@@ -171,23 +172,25 @@ private fun ScanGridCover(
                     onCheckedChange = { batch.toggle(doc.id) },
                     modifier = Modifier.align(Alignment.TopStart),
                 )
-            } else {
-                Box(Modifier.align(Alignment.BottomEnd)) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = MENU_BUTTON_ALPHA),
-                    ) {
-                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(GridMenuButton)) {
-                            Icon(
-                                Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.doc_more),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    ScanDocumentMenu(menuOpen, doc, actions, export) { menuOpen = false }
-                }
             }
         }
+    }
+}
+
+/** The card menu button, small, beside the title under the cover (as in Notebloc). */
+@Composable
+private fun ScanCardMenu(doc: Document, actions: DocumentActions) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val export = rememberDocumentExport(doc)
+    Box {
+        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(GridMenuButton)) {
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.doc_more),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        ScanDocumentMenu(menuOpen, doc, actions, export) { menuOpen = false }
     }
 }

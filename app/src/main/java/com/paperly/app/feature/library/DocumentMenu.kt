@@ -29,20 +29,26 @@ import com.paperly.app.domain.document.Document
 
 private const val SCRIM_ALPHA = 0.6f
 
-/** "More" button with the document menu; [onCover] adds a dark round backing (visible on covers). */
+/** "More" button with the document menu; [onCover] adds a dark round backing (visible on covers);
+ * [compact] makes the button small enough to sit beside a grid title. */
 @Composable
 internal fun CardMenu(
     doc: Document,
     actions: DocumentActions,
     modifier: Modifier = Modifier,
     onCover: Boolean = false,
+    compact: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     val export = rememberDocumentExport(doc)
     Box(modifier) {
         IconButton(
             onClick = { open = true },
-            modifier = if (onCover) Modifier.size(36.dp) else Modifier,
+            modifier = when {
+                onCover -> Modifier.size(36.dp)
+                compact -> Modifier.size(32.dp)
+                else -> Modifier
+            },
         ) {
             Icon(
                 Icons.Filled.MoreVert,

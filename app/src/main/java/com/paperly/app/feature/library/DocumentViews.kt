@@ -52,7 +52,7 @@ import com.paperly.app.domain.document.Document
 import com.paperly.app.domain.document.LibraryLayout
 import com.paperly.app.feature.common.documentMeta
 
-private val GridCoverHeight = 100.dp
+private val GridCoverHeight = 120.dp
 private val RowCoverWidth = 56.dp
 private val RowCoverHeight = 76.dp
 
@@ -83,8 +83,8 @@ private fun DocumentGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(LIBRARY_GRID_COLUMNS),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.scanFolders.isNotEmpty()) {
             item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
@@ -124,26 +124,30 @@ private fun GridCard(
                 letterStyle = MaterialTheme.typography.headlineMedium,
             )
             CoverBadges(doc, finished, batch)
-            if (!batch.active) CardMenu(doc, actions, Modifier.align(Alignment.BottomEnd), onCover = true)
         }
-        Text(
-            doc.title,
-            style = MaterialTheme.typography.labelMedium,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 2.dp, top = 4.dp),
-        )
-        Text(
-            documentMeta(context, doc),
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 2.dp),
-        )
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    doc.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 2.dp, top = 4.dp),
+                )
+                Text(
+                    documentMeta(context, doc),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 2.dp),
+                )
+            }
+            if (!batch.active) CardMenu(doc, actions, compact = true)
+        }
     }
 }
 
