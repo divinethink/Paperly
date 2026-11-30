@@ -112,7 +112,12 @@ fun LibraryScreen(
             val newFolder = { dialog = LibraryDialog.NewFolder(state.selectedFolderId) }
             if (inFolder) {
                 val info = FolderHeaderInfo(
-                    title, viewModel.type, state.isImporting, canAddFolder, newFolder, viewModel::setQuery,
+                    title,
+                    viewModel.type,
+                    state.isImporting,
+                    canAddFolder,
+                    newFolder,
+                    viewModel::setQuery,
                 )
                 FolderHeader(state, info, folderUi, navigation, startImport)
             } else {
