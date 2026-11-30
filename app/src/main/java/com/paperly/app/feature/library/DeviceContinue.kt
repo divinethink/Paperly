@@ -76,37 +76,33 @@ internal fun DeviceContinueSection(
 
 @Composable
 private fun CurrentCard(current: DeviceRecent, onOpen: () -> Unit) {
+    val label = stringResource(R.string.device_continue_label).uppercase()
+    val page = current.page?.let { stringResource(R.string.device_continue_page, it + 1) }
     Surface(
         onClick = onOpen,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(
-            Modifier.padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 16.dp),
+            Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(R.string.device_continue_label).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
+                    listOfNotNull(label, page).joinToString(" \u00B7 "),
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     current.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(vertical = 2.dp),
                 )
-                current.page?.let { page ->
-                    Text(
-                        stringResource(R.string.device_continue_page, page + 1),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
             }
             PlayCircle()
         }
@@ -116,7 +112,7 @@ private fun CurrentCard(current: DeviceRecent, onOpen: () -> Unit) {
 @Composable
 private fun PlayCircle() {
     Box(
-        Modifier.padding(start = 12.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+        Modifier.padding(start = 12.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)

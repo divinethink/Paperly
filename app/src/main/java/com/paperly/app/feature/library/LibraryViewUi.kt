@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -70,6 +71,7 @@ private fun LibraryView.arrow(sort: LibrarySort): String = when {
 @Composable
 internal fun SortButton(
     view: LibraryView,
+    filter: FilterControl,
     container: Color = MaterialTheme.colorScheme.surfaceVariant,
     controls: LibraryViewViewModel = hiltViewModel(),
 ) {
@@ -86,6 +88,12 @@ internal fun SortButton(
                     SortGlyph,
                     contentDescription = stringResource(R.string.sort_label) + ": " +
                         stringResource(view.sort.labelRes()) + view.arrow(view.sort),
+                    // A filter hides documents, so the icon is tinted while one is on
+                    tint = if (filter.selected == LibraryFilter.All) {
+                        LocalContentColor.current
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                 )
             }
         }
@@ -108,8 +116,22 @@ internal fun SortButton(
                 menuOpen = false
                 controls.setLayout(it)
             }
+            HorizontalDivider()
+            LibraryFilter.entries.forEach { entry ->
+                FilterItem(entry, filter.selected) {
+                    menuOpen = false
+                    filter.onSelect(entry)
+                }
+            }
         }
     }
+}
+
+/** One filter entry of the sort menu; the active one is marked with a check. */
+@Composable
+private fun FilterItem(entry: LibraryFilter, current: LibraryFilter, onPick: () -> Unit) {
+    val label = stringResource(entry.labelRes())
+    DropdownMenuItem(text = { Text(label + if (entry == current) " \u2713" else "") }, onClick = onPick)
 }
 
 /** "Grid view" / "List view" entry of the sort menu; the active one is marked with a check. */

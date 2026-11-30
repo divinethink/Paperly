@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,43 +14,42 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.paperly.app.R
 import com.paperly.app.domain.document.LibraryView
 
 private val FieldHeight = 48.dp
-private val SegmentHeight = 40.dp
 
 @StringRes
-private fun LibraryFilter.labelRes(): Int = when (this) {
+internal fun LibraryFilter.labelRes(): Int = when (this) {
     LibraryFilter.All -> R.string.filter_all
     LibraryFilter.Favorites -> R.string.filter_favorites
     LibraryFilter.Recent -> R.string.filter_recent
     LibraryFilter.Finished -> R.string.filter_finished
 }
 
+/** The active list filter (All / Favorites / Recent / Finished) and how to change it; lives in the sort menu. */
+internal class FilterControl(val selected: LibraryFilter, val onSelect: (LibraryFilter) -> Unit)
+
 /** Search field + sort button on one row. */
 @Composable
-internal fun SearchRow(query: String, onQueryChange: (String) -> Unit, view: LibraryView) {
+internal fun SearchRow(query: String, onQueryChange: (String) -> Unit, view: LibraryView, filter: FilterControl) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SearchField(query, onQueryChange, Modifier.weight(1f))
-        SortButton(view)
+        SortButton(view, filter)
     }
 }
 
@@ -83,38 +81,4 @@ internal fun SearchField(query: String, onQueryChange: (String) -> Unit, modifie
             }
         },
     )
-}
-
-/** All / Favorites / Recent as one segmented control (the selected segment is a light pill). */
-@Composable
-internal fun FilterRow(selected: LibraryFilter, onSelect: (LibraryFilter) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LibraryFilter.entries.forEach { filter ->
-            Segment(stringResource(filter.labelRes()), filter == selected) { onSelect(filter) }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.Segment(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.surfaceBright else Color.Transparent,
-        modifier = Modifier.weight(1f).height(SegmentHeight),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }

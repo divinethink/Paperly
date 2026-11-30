@@ -124,8 +124,10 @@ fun LibraryScreen(
             }
         }
         // Inside a folder the search lives in the header, so the page stays clean
-        if (!inFolder) SearchRow(state.query, viewModel::setQuery, state.view)
-        FilterRow(state.filter, viewModel::setFilter)
+        if (!inFolder) {
+            val filter = FilterControl(state.filter, viewModel::setFilter)
+            SearchRow(state.query, viewModel::setQuery, state.view, filter)
+        }
         // "Continue reading" is a reading shortcut: not shown on the Scanned tab
         if (viewModel.type != LibraryType.SCAN) {
             ContinueSection(viewModel.continueReading, state.query, navigation.onOpenReader)

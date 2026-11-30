@@ -57,9 +57,9 @@ internal fun folderHeaderInfo(
     title,
     viewModel.type,
     state.isImporting,
-    state.folderPath.size < MAX_FOLDER_DEPTH,
-    newFolder,
+    newFolder.takeIf { state.folderPath.size < MAX_FOLDER_DEPTH },
     viewModel::setQuery,
+    FilterControl(state.filter, viewModel::setFilter),
 )
 
 internal fun folderUi(

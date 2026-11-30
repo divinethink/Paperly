@@ -50,9 +50,9 @@ internal class FolderHeaderInfo(
     val title: String,
     val type: LibraryType,
     val isImporting: Boolean,
-    val canAddFolder: Boolean,
-    val onNewFolder: () -> Unit,
+    val onNewFolder: (() -> Unit)?, // null when the folder is already at the deepest level
     val onQuery: (String) -> Unit,
+    val filter: FilterControl,
 )
 
 private const val ENTER_MS = 220
@@ -138,7 +138,7 @@ private fun RowScope.FolderBar(
     IconButton(onClick = onSearch) {
         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_hint))
     }
-    SortButton(state.view, container = Color.Transparent)
+    SortButton(state.view, info.filter, container = Color.Transparent)
 }
 
 @Composable
@@ -149,7 +149,7 @@ private fun FolderMenu(info: FolderHeaderInfo, ui: FolderUi, navigation: Library
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.folder_menu))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (info.canAddFolder) FolderMenuItem(R.string.folder_new, { open = false }, info.onNewFolder)
+            info.onNewFolder?.let { FolderMenuItem(R.string.folder_new, { open = false }, it) }
             FolderMenuItem(R.string.folder_rename, { open = false }, ui.onRename)
             FolderMenuItem(R.string.folder_delete, { open = false }) { ui.onDelete(false) }
             FolderMenuItem(R.string.folder_delete_with_docs, { open = false }) { ui.onDelete(true) }

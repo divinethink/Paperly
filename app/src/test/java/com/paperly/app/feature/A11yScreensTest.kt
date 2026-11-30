@@ -6,8 +6,6 @@ import com.paperly.app.core.ui.theme.PaperlyTheme
 import com.paperly.app.domain.reader.AnnotationColor
 import com.paperly.app.feature.common.EmptyState
 import com.paperly.app.feature.common.ErrorRetry
-import com.paperly.app.feature.library.FilterRow
-import com.paperly.app.feature.library.LibraryFilter
 import com.paperly.app.feature.reader.ColorPicker
 import com.paperly.app.feature.reader.EpubBarActions
 import com.paperly.app.feature.reader.EpubBarState
@@ -42,12 +40,6 @@ class A11yScreensTest {
     @Test
     fun annotationColorSwatchesAreAccessible() {
         compose.setContent { PaperlyTheme { ColorPicker(AnnotationColor.AMBER) {} } }
-        compose.assertClickablesAccessible()
-    }
-
-    @Test
-    fun libraryFilterChipsAreAccessible() {
-        compose.setContent { PaperlyTheme { FilterRow(LibraryFilter.All) {} } }
         compose.assertClickablesAccessible()
     }
 
