@@ -66,7 +66,10 @@ fun LoadingPlaceholder() {
 @Composable
 private fun SkeletonRow(alpha: Float) {
     val block = MaterialTheme.colorScheme.surfaceVariant
-    Row(Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(
+        Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha },
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         Box(Modifier.size(width = 64.dp, height = 84.dp).background(block, RoundedCornerShape(8.dp)))
         Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.fillMaxWidth(SKELETON_TITLE_WIDTH).height(16.dp).background(block, RoundedCornerShape(8.dp)))

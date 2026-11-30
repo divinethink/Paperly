@@ -87,7 +87,9 @@ internal fun FolderHeader(
             if (searching) {
                 FolderSearchBar(state.query, info.onQuery, closeSearch)
             } else {
-                FolderBar(state, info, ui, navigation, onImport) { searching = true }
+                FolderBar(state, info, ui) { searching = true }
+                ImportAction(info.type, enabled = !info.isImporting, onImport = onImport)
+                FolderMenu(info, ui, navigation)
             }
         }
     }
@@ -112,8 +114,6 @@ private fun RowScope.FolderBar(
     state: LibraryUiState,
     info: FolderHeaderInfo,
     ui: FolderUi,
-    navigation: LibraryNavigation,
-    onImport: (ImportKind) -> Unit,
     onSearch: () -> Unit,
 ) {
     IconButton(onClick = { ui.onSelect(state.parentFolderId()) }) {
@@ -139,8 +139,6 @@ private fun RowScope.FolderBar(
         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_hint))
     }
     SortButton(state.view, container = Color.Transparent)
-    ImportAction(info.type, enabled = !info.isImporting, onImport = onImport)
-    FolderMenu(info, ui, navigation)
 }
 
 @Composable

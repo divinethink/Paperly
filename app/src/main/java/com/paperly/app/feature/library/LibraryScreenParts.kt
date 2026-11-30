@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.paperly.app.R
+import com.paperly.app.domain.folder.MAX_FOLDER_DEPTH
 
 @Composable
 internal fun ColumnScope.LibraryMenuItems(isScanTab: Boolean, navigation: LibraryNavigation, close: () -> Unit) {
@@ -46,6 +47,20 @@ internal fun DuplicateHost(dup: DuplicatePrompt, viewModel: LibraryViewModel, na
         },
     )
 }
+
+internal fun folderHeaderInfo(
+    title: String,
+    state: LibraryUiState,
+    viewModel: LibraryViewModel,
+    newFolder: () -> Unit,
+) = FolderHeaderInfo(
+    title,
+    viewModel.type,
+    state.isImporting,
+    state.folderPath.size < MAX_FOLDER_DEPTH,
+    newFolder,
+    viewModel::setQuery,
+)
 
 internal fun folderUi(
     state: LibraryUiState,
