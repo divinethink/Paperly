@@ -106,7 +106,8 @@ private fun EpubReaderScreen(
             onSettings = { showSettings = true },
         )
         AnimatedVisibility(barsVisible, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
-            EpubTopOverlay(EpubBarState(state.searchable, bookmarked), actions, viewModel.annotations) {
+            val bar = EpubBarState(state.searchable, bookmarked, title = state.title)
+            EpubTopOverlay(bar, actions, viewModel.annotations) {
                 if (viewModel.isQuick) EpubQuickMenu(viewModel)
             }
         }

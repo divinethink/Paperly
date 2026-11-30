@@ -3,7 +3,6 @@ package com.paperly.app.feature.reader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -52,7 +51,12 @@ private const val CONTENTS_PULL_DP = 6
 @Composable
 internal fun barColor(): Color = MaterialTheme.colorScheme.surface.copy(alpha = BAR_ALPHA)
 
-internal data class EpubBarState(val canSearch: Boolean, val bookmarked: Boolean, val annotating: Boolean = false)
+internal data class EpubBarState(
+    val canSearch: Boolean,
+    val bookmarked: Boolean,
+    val annotating: Boolean = false,
+    val title: String = "",
+)
 
 internal class EpubBarActions(
     val onBack: () -> Unit,
@@ -85,7 +89,7 @@ internal fun EpubTopBar(
         ) {
             Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.epub_toc))
         }
-        Spacer(Modifier.weight(1f))
+        ReaderBarTitle(bar.title)
         // Capability-aware: a book without a search service gets no button (not a disabled one).
         if (bar.canSearch) {
             IconButton(onClick = actions.onSearch) {

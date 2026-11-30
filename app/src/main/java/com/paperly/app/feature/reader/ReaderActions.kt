@@ -1,8 +1,10 @@
 package com.paperly.app.feature.reader
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +23,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,7 +80,7 @@ internal fun ReaderTopBar(viewModel: ReaderViewModel, listState: LazyListState, 
         if (isScan && state.pageCount > 0) {
             ScanTitleAndTools(scanPages, listState.firstVisibleItemIndex)
         } else {
-            Spacer(Modifier.weight(1f))
+            ReaderBarTitle(state.document?.title.orEmpty())
         }
         if (search.available) {
             IconButton(onClick = viewModel.search::toggle) {
@@ -90,6 +94,23 @@ internal fun ReaderTopBar(viewModel: ReaderViewModel, listState: LazyListState, 
             ReaderActions(viewModel, listState.firstVisibleItemIndex, fit.fitHeight, fit.onToggle) { goToPage = true }
         }
     }
+}
+
+/** File name between Back and the actions: one line, "…" when long; blank title keeps the empty slot. */
+@Composable
+internal fun RowScope.ReaderBarTitle(title: String) {
+    if (title.isBlank()) {
+        Spacer(Modifier.weight(1f))
+        return
+    }
+    Text(
+        title,
+        Modifier.weight(1f).padding(horizontal = 4.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** Reader top-bar actions: Bookmark, Annotate toggle, ⚙ (Theme + Comfort), ⋮ menu (Fit, Reflow, file actions). */
