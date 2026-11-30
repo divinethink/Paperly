@@ -156,11 +156,14 @@ private fun LibraryList(
                 ScanDocumentList(state, actions, batch, hiltViewModel(), listActions.onOpenFolder)
             else -> DocumentList(state, actions, batch, hiltViewModel(), listActions.onOpenFolder)
         }
-        val hasItems = state.documents.isNotEmpty() || state.scanFolders.isNotEmpty()
-        if (type == LibraryType.SCAN && state.load == LibraryLoad.Ready && hasItems && !batch.active) {
-            ScanFab(listActions.onScan, Modifier.align(Alignment.BottomEnd))
-        }
+        if (showScanFab(state, type, batch)) ScanFab(listActions.onScan, Modifier.align(Alignment.BottomEnd))
     }
+}
+
+/** The Scan button shows on a loaded, non-empty Scanned tab, not while documents are being selected. */
+private fun showScanFab(state: LibraryUiState, type: LibraryType, batch: BatchState): Boolean {
+    if (type != LibraryType.SCAN || batch.active) return false
+    return state.load == LibraryLoad.Ready && (state.documents.isNotEmpty() || state.scanFolders.isNotEmpty())
 }
 
 @Composable
