@@ -75,7 +75,9 @@ internal fun ScanDocumentList(
         return
     }
     val labels = state.scanFolders.isNotEmpty() && state.documents.isNotEmpty()
-    LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = ScanFabClearance),
+    ) {
         if (labels) item(key = "label:folders") { SectionLabel(R.string.scan_section_folders) }
         items(state.scanFolders, key = { "folder:" + it.id }) { ScanFolderRow(it, onOpenFolder) }
         if (labels) item(key = "label:documents") { SectionLabel(R.string.scan_section_documents) }

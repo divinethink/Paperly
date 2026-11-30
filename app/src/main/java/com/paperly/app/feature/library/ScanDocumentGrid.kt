@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,14 +47,17 @@ import com.paperly.app.R
 import com.paperly.app.domain.document.Document
 import com.paperly.app.feature.scanner.LocalOpenScanPages
 
-/** Columns of every Grid view (Scanned, PDF, EPUB): small covers, 4 per row. */
+/** Columns of the PDF and EPUB Grid views: small covers, 4 per row. */
 internal const val LIBRARY_GRID_COLUMNS = 4
+
+/** The Scanned Grid has 3 per row: its titles are long ("Scan 2026-11-30 11:50") and need room. */
+private const val SCAN_GRID_COLUMNS = 3
 private const val MENU_BUTTON_ALPHA = 0.85f
-private val ScanGridCoverHeight = 100.dp
+private val ScanGridCoverHeight = 140.dp
 private val GridMenuButton = 30.dp
 private val ScanStackStep = 4.dp
 
-/** Scanned tab, Grid view: small covers in four columns, folders are tiles in the same grid. Tap opens pages. */
+/** Scanned tab, Grid view: covers in three columns; folders are full-width rows above them. Tap opens pages. */
 @Composable
 internal fun ScanDocumentGrid(
     state: LibraryUiState,
@@ -65,17 +67,13 @@ internal fun ScanDocumentGrid(
     onOpenFolder: (String) -> Unit,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(LIBRARY_GRID_COLUMNS),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        columns = GridCells.Fixed(SCAN_GRID_COLUMNS),
+        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = ScanFabClearance),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(state.scanFolders, key = { "folder:" + it.id }) {
-            ScanFolderCell(it, ScanGridCoverHeight + ScanStackStep * 2, onOpenFolder)
-        }
-        // Folders and documents never share a row: a full-width empty item ends the folder row.
-        if (state.scanFolders.isNotEmpty() && state.documents.isNotEmpty()) {
-            item(key = "folders-end", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(0.dp)) }
+        items(state.scanFolders, key = { "folder:" + it.id }, span = { GridItemSpan(maxLineSpan) }) {
+            ScanFolderRow(it, onOpenFolder)
         }
         items(state.documents, key = { it.id }) { doc -> ScanGridCell(doc, actions, batch, covers) }
     }
@@ -100,7 +98,7 @@ private fun ScanGridCell(doc: Document, actions: DocumentActions, batch: BatchSt
             doc.title,
             style = MaterialTheme.typography.labelMedium,
             fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp),

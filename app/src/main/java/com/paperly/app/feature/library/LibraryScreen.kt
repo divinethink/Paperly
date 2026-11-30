@@ -146,15 +146,22 @@ private fun LibraryList(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
     }
-    when {
-        state.load == LibraryLoad.Loading -> LoadingPlaceholder()
-        state.load == LibraryLoad.Failed ->
-            ErrorRetry(stringResource(R.string.library_load_error), listActions.onRetry)
-        state.documents.isEmpty() && state.scanFolders.isEmpty() -> LibraryEmpty(state, type, listActions)
-        state.documents.all { it.type == DocumentType.SCANNED_PDF } ->
-            ScanDocumentList(state, actions, batch, hiltViewModel(), listActions.onOpenFolder)
-        else -> DocumentList(state, actions, batch, hiltViewModel(), listActions.onOpenFolder)
+    Box(Modifier.fillMaxSize()) {
+        when {
+            state.load == LibraryLoad.Loading -> LoadingPlaceholder()
+            state.load == LibraryLoad.Failed ->
+                ErrorRetry(stringResource(R.string.library_load_error), listActions.onRetry)
+            state.documents.isEmpty() && state.scanFolders.isEmpty() -> LibraryEmpty(state, type, listActions)
+            state.documents.all { it.type == DocumentType.SCANNED_PDF } ->
+                ScanDocumentList(state, actions, batch, hiltViewModel(), listActions.onOpenFolder)
+            else -> DocumentList(state, actions, batch, hiltViewModel(), listActions.onOpenFolder)
+        }
+        val hasItems = state.documents.isNotEmpty() || state.scanFolders.isNotEmpty()
+        if (type == LibraryType.SCAN && state.load == LibraryLoad.Ready && hasItems && !batch.active) {
+            ScanFab(listActions.onScan, Modifier.align(Alignment.BottomEnd))
+        }
     }
+}
 }
 
 @Composable
