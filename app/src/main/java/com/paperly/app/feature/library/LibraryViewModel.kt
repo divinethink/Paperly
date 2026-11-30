@@ -27,6 +27,7 @@ import com.paperly.app.domain.trash.TrashRepository
 import com.paperly.app.feature.scanner.ScanFolderTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -158,7 +159,7 @@ class LibraryViewModel @Inject constructor(
     scanOcr: ScanOcrRepository,
     private val scanFolder: ScanFolderTarget,
     private val quickStore: QuickViewStore,
-    deviceRecentStore: DeviceRecentStore,
+    private val deviceRecentStore: DeviceRecentStore,
 ) : ViewModel() {
 
     /** Each Library tab shows exactly one document type; the persisted type filter no longer applies. */
@@ -256,11 +257,24 @@ class LibraryViewModel @Inject constructor(
     val deviceRecent: StateFlow<DeviceRecent?> =
         recentKind?.let(deviceRecentStore::observe) ?: MutableStateFlow(null)
 
-    /** Opens that kept file like Open-With does (marks and position come back); [onOpen] gets the Reader id. */
-    fun openDeviceRecent(onOpen: (String) -> Unit) {
+    /** The older files read from the phone (the current one is [deviceRecent]), newest first. */
+    val deviceHistory: StateFlow<List<DeviceRecent>> =
+        recentKind?.let(deviceRecentStore.history::observe) ?: MutableStateFlow(emptyList())
+
+    /** Takes one older file off the list (and off the phone). */
+    fun forgetDeviceRecent(checksum: String) {
+        val kind = recentKind ?: return
+        viewModelScope.launch(Dispatchers.IO) { deviceRecentStore.history.forget(kind, checksum) }
+    }
+
+    /**
+     * Opens the kept file like Open-With does (marks and position come back); [onOpen] gets the Reader id.
+     * [olderChecksum] picks one of the older files instead of the current one.
+     */
+    fun openDeviceRecent(onOpen: (String) -> Unit, olderChecksum: String? = null) {
         val kind = recentKind ?: return
         viewModelScope.launch {
-            when (val staged = quickStore.stageRecent(kind)) {
+            when (val staged = quickStore.stageRecent(kind, olderChecksum)) {
                 is QuickStage.Temp -> onOpen(staged.token)
                 is QuickStage.Library -> onOpen(staged.documentId)
                 QuickStage.Failed -> error.value = ImportError.Failed

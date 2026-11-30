@@ -536,6 +536,8 @@
     <string name="continue_reading_label">Continue reading</string>
     <string name="device_continue_label">Continue from device</string>
     <string name="device_continue_page">Page %1$d</string>
+    <string name="device_history_label">Earlier from this phone</string>
+    <string name="device_history_remove">Remove from this list</string>
     <string name="settings_reading_header">Reading</string>
     <string name="settings_reading_today">Read today: %1$d min</string>
     <string name="reader_comfort">Brightness and comfort</string>

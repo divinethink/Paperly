@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 const val DEVICE_RECENT_DIR = "device-recent"
 
-/** The two kinds kept for "Continue from device": one file each. [key] and [ext] are fixed file names. */
+/** The two kinds kept for "Continue from device". [key] and [ext] are fixed file names. */
 enum class RecentKind(val key: String, val ext: String) { PDF("pdf", "pdf"), EPUB("epub", "epub") }
 
 /** The last PDF / EPUB read straight from the phone (not in the Library). [page] is 0-based, PDF only. */
@@ -32,8 +32,9 @@ data class DeviceRecent(
 private class Link(val kind: RecentKind, val inPlace: Boolean)
 
 /**
- * Keeps the last PDF and the last EPUB opened from outside the Library (Open-With), one copy each in app-private
- * storage, so "Continue from device" survives the app being closed. The original file is never touched here.
+ * Keeps the last PDF and the last EPUB opened from outside the Library (Open-With) as the current file, one copy each
+ * in app-private storage, so "Continue from device" survives the app being closed. Files replaced by a newer one move
+ * to [history]. The original file is never touched here.
  * A quick-view session is tied to its entry by its token; only the newest session of a kind may change the entry.
  */
 @Singleton
@@ -48,20 +49,49 @@ class DeviceRecentStore @Inject constructor(
     private val hidden = ConcurrentHashMap.newKeySet<String>()
     private val lock = Any()
 
+    /** The older files (see [DeviceRecentHistory]). */
+    val history = DeviceRecentHistory(dir, state)
+
     fun observe(kind: RecentKind): StateFlow<DeviceRecent?> = state.getValue(kind)
 
     /** A fresh Open-With file: [source] (the session's cache copy) replaces the kept one. Best-effort, blocking. */
     fun record(kind: RecentKind, token: String, source: File, title: String, checksum: String) {
         synchronized(lock) {
             val flow = state.getValue(kind)
+            // the file being replaced is kept first; if that fails it simply stays the current one
+            val replaced = flow.value?.takeIf { it.checksum != checksum }
+            if (replaced != null && !history.keep(replaced)) return
             if (copyAtomic(source, dir, kind)) {
                 val samePage = flow.value?.takeIf { it.checksum == checksum }?.page
                 val now = System.currentTimeMillis()
                 flow.publish(dir, DeviceRecent(kind, title, checksum, now, samePage, recentFile(dir, kind)))
                 links[token] = Link(kind, inPlace = false)
                 owner[kind] = token
+                history.forget(kind, checksum) // now the current file, not an older one
+            } else if (replaced != null) {
+                history.forget(kind, replaced.checksum)
             }
         }
+    }
+
+    /** An older file becomes the current one again; the current one goes to the history. False when it is gone. */
+    fun promote(kind: RecentKind, checksum: String): Boolean = synchronized(lock) {
+        val entry = history.take(kind, checksum)
+        if (entry == null) {
+            history.forget(kind, checksum) // gone: off the list
+            return@synchronized false
+        }
+        val flow = state.getValue(kind)
+        val replaced = flow.value?.takeIf { it.checksum != checksum }
+        if (replaced != null && !history.keep(replaced)) return@synchronized false
+        if (!copyAtomic(entry.file, dir, kind)) {
+            replaced?.let { history.forget(kind, it.checksum) }
+            return@synchronized false
+        }
+        owner.remove(kind) // an older session of this kind must not write its page into the new entry
+        flow.publish(dir, entry.copy(openedAt = System.currentTimeMillis(), file = recentFile(dir, kind)))
+        history.forget(kind, checksum)
+        true
     }
 
     /** A session opened from the kept copy itself: later writes go straight into that copy. */

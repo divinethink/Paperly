@@ -107,8 +107,10 @@ class QuickViewStore @Inject constructor(
         }
     }
 
-    /** "Continue from device": reopens the kept copy as a quick-view session; later writes go into that copy. */
-    suspend fun stageRecent(recentKind: RecentKind): QuickStage = withContext(Dispatchers.IO) {
+    /** "Continue from device": reopens the kept copy (or the older one with [olderChecksum]) as a quick-view session. */
+    suspend fun stageRecent(recentKind: RecentKind, olderChecksum: String? = null): QuickStage = withContext(Dispatchers.IO) {
+        // an older file first becomes the current one, then it opens the same way
+        if (olderChecksum != null && !recent.promote(recentKind, olderChecksum)) return@withContext QuickStage.NotPdf
         val entry = recent.observe(recentKind).value
         if (entry == null || !entry.file.isFile) {
             recent.drop(recentKind)

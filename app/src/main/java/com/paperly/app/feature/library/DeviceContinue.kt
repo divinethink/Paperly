@@ -1,13 +1,20 @@
 package com.paperly.app.feature.library
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -18,38 +25,113 @@ import com.paperly.app.R
 import com.paperly.app.core.file.DeviceRecent
 import kotlinx.coroutines.flow.StateFlow
 
-/** "Continue from device": the last PDF/EPUB read straight from the phone; separate from the Library's card. */
+/** What a tap does in "Continue from device": the current file, an older one (by checksum), or removing an older one. */
+internal class DeviceContinueActions(
+    val onOpen: () -> Unit,
+    val onOpenOlder: (String) -> Unit,
+    val onForget: (String) -> Unit,
+)
+
+/** Wires [DeviceContinueSection] to the Library view model; [onOpenReader] gets the Reader id of the opened file. */
 @Composable
-internal fun DeviceContinueSection(source: StateFlow<DeviceRecent?>, query: String, onOpen: () -> Unit) {
+internal fun DeviceContinueFor(viewModel: LibraryViewModel, query: String, onOpenReader: (String) -> Unit) {
+    val actions = DeviceContinueActions(
+        onOpen = { viewModel.openDeviceRecent(onOpenReader) },
+        onOpenOlder = { viewModel.openDeviceRecent(onOpenReader, it) },
+        onForget = viewModel::forgetDeviceRecent,
+    )
+    DeviceContinueSection(viewModel.deviceRecent, viewModel.deviceHistory, query, actions)
+}
+
+/**
+ * "Continue from device": the last PDF/EPUB read straight from the phone as a card, and the files read before it as
+ * a short list below; separate from the Library's card.
+ */
+@Composable
+internal fun DeviceContinueSection(
+    source: StateFlow<DeviceRecent?>,
+    history: StateFlow<List<DeviceRecent>>,
+    query: String,
+    actions: DeviceContinueActions,
+) {
     val recent by source.collectAsStateWithLifecycle()
-    val current = recent
-    if (current != null && query.isBlank()) {
-        Surface(
-            onClick = onOpen,
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Column(Modifier.padding(16.dp)) {
+    val older by history.collectAsStateWithLifecycle()
+    if (query.isNotBlank()) return
+    recent?.let { CurrentCard(it, actions.onOpen) }
+    if (older.isNotEmpty()) OlderList(older, actions)
+}
+
+@Composable
+private fun CurrentCard(current: DeviceRecent, onOpen: () -> Unit) {
+    Surface(
+        onClick = onOpen,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.device_continue_label).uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                current.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            current.page?.let { page ->
                 Text(
-                    stringResource(R.string.device_continue_label).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
+                    stringResource(R.string.device_continue_page, page + 1),
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OlderList(items: List<DeviceRecent>, actions: DeviceContinueActions) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(
+            stringResource(R.string.device_history_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+        items.forEach { item -> key(item.checksum) { OlderRow(item, actions) } }
+    }
+}
+
+@Composable
+private fun OlderRow(item: DeviceRecent, actions: DeviceContinueActions) {
+    Surface(
+        onClick = { actions.onOpenOlder(item.checksum) },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+    ) {
+        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(
-                    current.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    item.title,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                current.page?.let { page ->
+                item.page?.let { page ->
                     Text(
                         stringResource(R.string.device_continue_page, page + 1),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            IconButton(onClick = { actions.onForget(item.checksum) }) {
+                Icon(Icons.Filled.Close, stringResource(R.string.device_history_remove))
             }
         }
     }
