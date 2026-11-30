@@ -162,7 +162,6 @@ private fun LibraryList(
         }
     }
 }
-}
 
 @Composable
 private fun LibraryEmpty(state: LibraryUiState, type: LibraryType, listActions: ListActions) {
