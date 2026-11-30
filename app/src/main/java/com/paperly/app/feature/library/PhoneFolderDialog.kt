@@ -163,4 +163,3 @@ private fun Note(@StringRes res: Int) {
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
     )
 }
-
