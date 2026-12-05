@@ -8,15 +8,6 @@ export const FONT_MIN = 12;
 export const FONT_MAX = 38;
 export const FONT_DEFAULT = 18;
 export const COLORS = ["#FFF176", "#C8E6C9", "#BBDEFB", "#F8BBD0"];
-
-// সেভ-করা/অচেনা রং হলে প্রথম রং; বৈধ হলে সেটাই।
-export function pickColor(v) { return COLORS.indexOf(v) !== -1 ? v : COLORS[0]; }
-
-// বাছাই-করা অংশের লেখা (পড়ার শিরোনাম-চিহ্ন "▌" বাদ), কপির জন্য।
-export function selectedText(text, sel) {
-  if (!sel || typeof text !== "string") return "";
-  return text.slice(sel.s, sel.e).replace(/^▌\s*/gm, "");
-}
 export const THEMES = [
   { bg: "#FFFFFF", fg: "#1F2D2A", bar: "#EEF5F0" },
   { bg: "#F4ECD8", fg: "#3B2F1E", bar: "#E8DCC0" },

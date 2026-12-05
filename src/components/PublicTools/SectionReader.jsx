@@ -5,10 +5,9 @@
 import { useBackLayer } from "../../legacy/backNav.js";
 import {
   MAX_MARKS, FONT_MIN, FONT_MAX, FONT_DEFAULT, COLORS, THEMES,
-  clampFont, analyzeText, buildSegments, validMarks, makeMark, selectedText,
+  clampFont, analyzeText, buildSegments, validMarks, makeMark,
 } from "../../legacy/readerCore.js";
 import { getMarks, saveMarks, getReaderUid } from "../../legacy/readerMarks.js";
-import { MarkBar, useMarkColor, useCopyFlash } from "./ReaderMarkBar.jsx";
 
 const { useState, useEffect, useRef, useMemo } = React;
 const h = React.createElement;
@@ -64,8 +63,6 @@ export function SectionReader({ title, text, storeKey, badge, sourceNote, onClos
   const [progress, setProgress] = useState(0);
   const [font, setFont] = useState(() => clampFont(lsGet("rdFont", FONT_DEFAULT)));
   const [themeIdx, setThemeIdx] = useState(() => Number(lsGet("rdTheme", 0)) % THEMES.length || 0);
-  const [hlColor, setHlColor] = useMarkColor();
-  const [flash, copySel] = useCopyFlash();
   const contentRef = useRef(null);
   const fontRef = useRef(font);
   fontRef.current = font;
@@ -174,6 +171,7 @@ export function SectionReader({ title, text, storeKey, badge, sourceNote, onClos
     setTimeout(() => { setCopied(false); setMenuOpen(false); }, 900);
   }
 
+  const keep = (e) => e.preventDefault(); // বাটনে চাপলে সিলেকশন হারাবে না
   const barBtn = (extra) => ({ minHeight: "40px", minWidth: "40px", borderRadius: "10px", border: "1px solid rgba(128,128,128,0.5)", background: "transparent", color: theme.fg, fontSize: "15px", cursor: "pointer", ...extra });
   const menuBtn = (extra) => ({ display: "block", width: "100%", textAlign: "left", padding: "12px 14px", background: "transparent", border: "none", color: theme.fg, fontSize: "14px", cursor: "pointer", ...extra });
   const accent = themeIdx === 2 ? "#7FD1B9" : "#0E7A66";
@@ -232,11 +230,13 @@ export function SectionReader({ title, text, storeKey, badge, sourceNote, onClos
 
   let tool;
   if (pending) {
-    tool = h(MarkBar, { fg: theme.fg, mode: "select", color: hlColor, onColor: setHlColor, flash,
-      onHighlight: () => addMark("hl", hlColor), onUnderline: () => addMark("ul"),
-      onCopy: () => copySel(selectedText(text, pending)) });
+    tool = h("div", { style: { display: "flex", gap: "8px", alignItems: "center", justifyContent: "center", flexWrap: "wrap" } },
+      COLORS.map((c) => h("button", { key: c, type: "button", onPointerDown: keep, onClick: () => addMark("hl", c), "aria-label": "হাইলাইট", style: barBtn({ background: c, border: "1px solid #888" }) })),
+      h("button", { type: "button", onPointerDown: keep, onClick: () => addMark("ul"), style: barBtn({ textDecoration: "underline", fontWeight: 600, padding: "0 10px" }) }, "U আন্ডারলাইন"));
   } else if (activeIds) {
-    tool = h(MarkBar, { fg: theme.fg, mode: "active", onRemove: removeActive, onCancel: () => setActiveIds(null) });
+    tool = h("div", { style: { display: "flex", gap: "8px", justifyContent: "center" } },
+      h("button", { type: "button", onClick: removeActive, style: barBtn({ color: "#C0392B", border: "1px solid #C0392B", padding: "0 12px" }) }, "এই মার্ক মুছুন"),
+      h("button", { type: "button", onClick: () => setActiveIds(null), style: barBtn({ padding: "0 12px" }) }, "থাক"));
   } else {
     const hint = !uid ? "হাইলাইট রাখতে Google দিয়ে সাইন-ইন করুন · দুই আঙুলে জুম"
       : loaded ? "লেখা সিলেক্ট করে হাইলাইট/আন্ডারলাইন করুন · দুই আঙুলে জুম" : "মার্ক লোড হচ্ছে...";

@@ -2,8 +2,7 @@
 // মার্ক: users/{uid}/readerMarks/{key} (Google UID; নতুন ফোনেও ফেরে; Rules আগে থেকেই আছে)।
 // লগইন না থাকলে শুধু পড়া যায়। লেখা অপরিবর্তিত; লেখা বদলে মার্ক না মিললে মার্ক লুকানো (মোছা নয়)। React global।
 
-import { MAX_MARKS, COLORS, buildSegments, validMarks, makeMark, selectedText } from "../../../legacy/readerCore.js";
-import { MarkBar, useMarkColor, useCopyFlash } from "../ReaderMarkBar.jsx";
+import { MAX_MARKS, COLORS, buildSegments, validMarks, makeMark } from "../../../legacy/readerCore.js";
 import { getMarks, saveMarks, getReaderUid } from "../../../legacy/readerMarks.js";
 import { layoutParas } from "../../../legacy/tafsirMarks.js";
 import { fontStack } from "../../../legacy/quranFonts.js";
@@ -20,8 +19,6 @@ export function MarkableTafsir({ storeKey, paras, th, accent, trSize, arFont }) 
   const [err, setErr] = useState(null);
   const [pending, setPending] = useState(null);
   const [activeIds, setActiveIds] = useState(null);
-  const [hlColor, setHlColor] = useMarkColor();
-  const [flash, copySel] = useCopyFlash();
   const rootRef = useRef(null);
 
   const layout = useMemo(() => layoutParas(paras), [paras]);
@@ -81,6 +78,9 @@ export function MarkableTafsir({ storeKey, paras, th, accent, trSize, arFont }) 
     setActiveIds(seg ? seg.dataset.m.split(",") : null);
   }
 
+  const keep = (e) => e.preventDefault(); // বাটনে চাপলে সিলেকশন হারাবে না
+  const btn = (extra) => ({ minHeight: 40, minWidth: 40, borderRadius: 10, border: "1px solid rgba(128,128,128,0.5)", background: "transparent", color: th.fg, fontSize: 14, cursor: "pointer", ...extra });
+
   const paraEls = layout.items.map((it, i) => {
     const kids = segs.filter((g) => g.s >= it.s && g.e <= it.e).map((g) => {
       const src = it.segs.find((x) => g.s >= x.s && g.e <= x.e);
@@ -101,11 +101,13 @@ export function MarkableTafsir({ storeKey, paras, th, accent, trSize, arFont }) 
 
   let tool = null;
   if (pending) {
-    tool = h(MarkBar, { fg: th.fg, mode: "select", color: hlColor, onColor: setHlColor, flash,
-      onHighlight: () => addMark("hl", hlColor), onUnderline: () => addMark("ul"),
-      onCopy: () => copySel(selectedText(text, pending)) });
+    tool = h("div", { style: { display: "flex", gap: 8, alignItems: "center", justifyContent: "center", flexWrap: "wrap" } },
+      COLORS.map((c) => h("button", { key: c, type: "button", onPointerDown: keep, onClick: () => addMark("hl", c), "aria-label": "হাইলাইট", style: btn({ background: c, border: "1px solid #888" }) })),
+      h("button", { type: "button", onPointerDown: keep, onClick: () => addMark("ul"), style: btn({ textDecoration: "underline", fontWeight: 600, padding: "0 10px" }) }, "U আন্ডারলাইন"));
   } else if (activeIds) {
-    tool = h(MarkBar, { fg: th.fg, mode: "active", onRemove: removeActive, onCancel: () => setActiveIds(null) });
+    tool = h("div", { style: { display: "flex", gap: 8, justifyContent: "center" } },
+      h("button", { type: "button", onClick: removeActive, style: btn({ color: "#C0392B", border: "1px solid #C0392B", padding: "0 12px" }) }, "এই মার্ক মুছুন"),
+      h("button", { type: "button", onClick: () => setActiveIds(null), style: btn({ padding: "0 12px" }) }, "থাক"));
   }
 
   const hint = !uid ? "হাইলাইট রাখতে Google দিয়ে সাইন-ইন করুন"
