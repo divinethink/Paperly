@@ -74,6 +74,19 @@ internal fun EditBottomBar(state: ScanEditUi, viewModel: ScanEditViewModel, onAd
     }
 }
 
+/** Crop step = "Border adjustment"; the filter / page step has its own title. */
+private fun editTitle(cropping: Boolean): Int =
+    if (cropping) R.string.scan_edit_border_title else R.string.scan_edit_page_title
+
+/** Crop step of a multi-page scan also says which page it is on ("Border adjustment (3/10)"). */
+@Composable
+internal fun editTitleText(state: ScanEditUi): String =
+    if (state.cropping && state.pages.size > 1) {
+        stringResource(R.string.scan_edit_border_title_n, state.current + 1, state.pages.size)
+    } else {
+        stringResource(editTitle(state.cropping))
+    }
+
 private const val DISABLED_ALPHA = 0.38f
 private val ToolItemMinHeight = 56.dp
 

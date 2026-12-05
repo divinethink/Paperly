@@ -85,19 +85,6 @@ fun ScanEditScreen(
 /** Taller controls scroll instead of squeezing the page preview on small phones. */
 private val ControlsMaxHeight = 340.dp
 
-/** Crop step = "Border adjustment"; the filter / page step has its own title. */
-private fun editTitle(cropping: Boolean): Int =
-    if (cropping) R.string.scan_edit_border_title else R.string.scan_edit_page_title
-
-/** Crop step of a multi-page scan also says which page it is on ("Border adjustment (3/10)"). */
-@Composable
-private fun editTitleText(state: ScanEditUi): String =
-    if (state.cropping && state.pages.size > 1) {
-        stringResource(R.string.scan_edit_border_title_n, state.current + 1, state.pages.size)
-    } else {
-        stringResource(editTitle(state.cropping))
-    }
-
 @Composable
 private fun EditTopBar(state: ScanEditUi, onClose: () -> Unit, onSave: () -> Unit, onCopyText: () -> Unit) {
     PaperlyTopBar(editTitleText(state), onBack = { if (!state.saving) onClose() }) {
