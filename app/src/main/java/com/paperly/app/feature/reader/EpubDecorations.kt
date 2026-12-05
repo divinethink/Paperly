@@ -15,22 +15,34 @@ import kotlinx.coroutines.awaitCancellation
 import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Locator
 
 private const val ANNOTATION_GROUP = "annotations"
 
-/** Highlight/Note -> Readium highlight; Underline/Squiggly/Strikethrough -> [EpubLineStyle] (colour + thickness). */
-internal fun EpubAnnotation.toDecoration(): Decoration? {
-    val locator = decodeLocator(locatorJson) ?: return null
-    val tint = (if (type == AnnotationType.NOTE) AnnotationColor.BLUE else color ?: AnnotationColor.defaultFor(type))
+/** Every mark is drawn with [EpubLineStyle]; a mark over several blocks gives one decoration per block. */
+internal fun EpubAnnotation.toDecorations(highlightAlpha: Float): List<Decoration> {
+    val locator = decodeLocator(locatorJson) ?: return emptyList()
+    val shade = (if (type == AnnotationType.NOTE) AnnotationColor.BLUE else color ?: AnnotationColor.defaultFor(type))
         .argb()
-        .toArgb()
+    val tint = shade.toArgb()
     val style = when (type) {
-        AnnotationType.HIGHLIGHT, AnnotationType.NOTE -> Decoration.Style.Highlight(tint)
+        AnnotationType.HIGHLIGHT, AnnotationType.NOTE ->
+            EpubLineStyle(EpubLineKind.HIGHLIGHT, shade.copy(alpha = highlightAlpha).toArgb(), 0f)
         AnnotationType.UNDERLINE, AnnotationType.BOX -> EpubLineStyle(EpubLineKind.UNDERLINE, tint, weightDp())
         AnnotationType.SQUIGGLY -> EpubLineStyle(EpubLineKind.SQUIGGLY, tint, weightDp())
         AnnotationType.STRIKETHROUGH -> EpubLineStyle(EpubLineKind.STRIKETHROUGH, tint, weightDp())
     }
-    return Decoration(id = id, locator = locator, style = style)
+    val text = locator.text
+    val parts = textParts(text.before.orEmpty(), text.highlight.orEmpty(), text.after.orEmpty())
+    if (parts.size < 2) return listOf(Decoration(id = id, locator = locator, style = style))
+    return parts.mapIndexed { index, part ->
+        // a selector saved for the whole mark may not reach the later blocks: let the text alone place each part
+        val own = locator.copy(
+            locations = locator.locations.copy(otherLocations = emptyMap()),
+            text = Locator.Text(before = part.before, highlight = part.text, after = part.after),
+        )
+        Decoration(id = partId(id, index), locator = own, style = style)
+    }
 }
 
 private fun EpubAnnotation.weightDp(): Float = (stroke ?: AnnotationStroke.MEDIUM).dp
@@ -41,9 +53,10 @@ private fun EpubAnnotation.weightDp(): Float = (stroke ?: AnnotationStroke.MEDIU
 internal fun EpubDecorationEffect(annotations: EpubAnnotationController) {
     val activity = LocalContext.current as FragmentActivity
     val items by annotations.items.collectAsStateWithLifecycle()
-    LaunchedEffect(items) {
+    val alpha = HighlightLook.strength.alpha
+    LaunchedEffect(items, alpha) {
         EpubFragmentHost.awaitNavigator(activity)
-            .applyDecorations(items.mapNotNull { it.toDecoration() }, ANNOTATION_GROUP)
+            .applyDecorations(items.flatMap { it.toDecorations(alpha) }, ANNOTATION_GROUP)
     }
     LaunchedEffect(annotations) {
         val navigator = EpubFragmentHost.awaitNavigator(activity)
@@ -52,7 +65,7 @@ internal fun EpubDecorationEffect(annotations: EpubAnnotationController) {
                 val anchor = event.rect?.let {
                     EpubAnchor(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat())
                 }
-                annotations.onTapped(event.decoration.id, anchor)
+                annotations.onTapped(markIdOf(event.decoration.id), anchor)
                 return true
             }
         }

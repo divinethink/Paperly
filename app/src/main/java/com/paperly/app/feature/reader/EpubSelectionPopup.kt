@@ -34,7 +34,7 @@ private val MenuElevation = 6.dp
 private val PanelShape = RoundedCornerShape(16.dp)
 private const val POLL_MS = 150L
 private const val HALF = 0.5f
-private const val SETTLE_POLLS = 2 // the bar shows once the selection has not moved for this many polls
+private const val SETTLE_POLLS = 4 // the bar shows once the selection has not moved for this many polls
 private const val SPOT_TOL_PX = 2f
 
 /** Where a selection or a tapped mark sits, in the pixels of the navigator view. */
@@ -62,8 +62,6 @@ internal fun EpubSelectionPopup(tracker: EpubSelectionTracker, annotations: Epub
     val active by tracker.active.collectAsStateWithLifecycle()
     val current by annotations.style.collectAsStateWithLifecycle()
     val tools by annotations.tools.collectAsStateWithLifecycle()
-    // the dot and panel show (and change) the look of the tool last used
-    val style = tools.lookFor(toolInUse(current))
     val activity = LocalContext.current as FragmentActivity
     val scope = rememberCoroutineScope()
     var picked by remember { mutableStateOf<EpubPicked?>(null) }
@@ -93,12 +91,13 @@ internal fun EpubSelectionPopup(tracker: EpubSelectionTracker, annotations: Epub
     }
     val gap = with(LocalDensity.current) { MenuGap.toPx() }
     val actions = SelectionActions(
-        onColor = { annotations.setStyle(style.copy(color = it)) },
-        onStroke = { annotations.setStyle(style.copy(stroke = it)) },
+        onColor = { type, color -> annotations.setStyle(tools.lookFor(type).copy(color = color)) },
+        onStroke = { type, stroke -> annotations.setStyle(tools.lookFor(type).copy(stroke = stroke)) },
         onMark = { type -> finish { annotations.markSelection(sel.locatorJson, type) } },
         onCopy = { finish { copyText(activity, sel.text) } },
     )
-    SelectionToolbar(style, null, actions) { bar, area -> epubPlacement(sel.anchor, bar, area, gap) }
+    val looks = ToolLooks(toolInUse(current), tools)
+    SelectionToolbar(looks, null, actions) { bar, area -> epubPlacement(sel.anchor, bar, area, gap) }
 }
 
 /** True when two selection rects are the same place (within [tol] px); two nulls count as the same. */

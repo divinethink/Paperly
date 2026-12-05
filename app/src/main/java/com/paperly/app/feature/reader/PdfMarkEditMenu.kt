@@ -26,6 +26,7 @@ internal fun PdfMarkEditMenu(
     viewModel: ReaderViewModel,
     port: SelectionViewport,
     onEditor: (AnnotationEditor) -> Unit,
+    types: List<AnnotationType>,
 ) {
     val controller = viewModel.annotations
     val editing by controller.editing.collectAsStateWithLifecycle()
@@ -47,8 +48,11 @@ internal fun PdfMarkEditMenu(
         mark.color ?: AnnotationColor.defaultFor(mark.type),
         mark.stroke ?: AnnotationStroke.MEDIUM,
     )
+    // the picked mark's own look stands for its tool; a Box mark keeps its Box button even on a text PDF
+    val looks = ToolLooks(mark.type, tools + (mark.type to own))
+    val shown = if (mark.type == AnnotationType.BOX) PDF_MARK_TYPES else types
     val where = PdfSelection.single(mark.page, listOf(frame), "")
-    SelectionToolbar(own, mark.type, markEditActions(controller, mark, tools, onEditor)) { bar, _ ->
+    SelectionToolbar(looks, mark.type, markEditActions(controller, mark, tools, onEditor, shown)) { bar, _ ->
         popupPlacement(where, port, bar, gap, gap * BELOW_FACTOR)
     }
 }
@@ -58,28 +62,26 @@ private fun markEditActions(
     mark: Annotation,
     tools: Map<AnnotationType, AnnotateStyle>,
     onEditor: (AnnotationEditor) -> Unit,
-): SelectionActions {
-    val look = tools.lookFor(mark.type)
-    return SelectionActions(
-        onColor = { color ->
-            controller.setStyle(look.copy(color = color))
-            controller.restyleMark(mark.id) { it.copy(color = color) }
-        },
-        onStroke = { stroke ->
-            controller.setStyle(look.copy(stroke = stroke))
-            controller.restyleMark(mark.id) { it.copy(stroke = stroke) }
-        },
-        onMark = { type ->
-            if (type == AnnotationType.NOTE) {
-                onEditor(AnnotationEditor(mark.page, mark.rect, mark)) // the dialog takes the note text
-            } else {
-                val next = tools.lookFor(type) // each tool keeps its own colour and thickness
-                controller.setStyle(next)
-                controller.restyleMark(mark.id) { it.copy(type = type, color = next.color, stroke = next.stroke) }
-            }
-        },
-        onCopy = { controller.delete(mark.id) },
-        types = PDF_MARK_TYPES,
-        lastLabel = R.string.reader_annotation_delete,
-    )
-}
+    types: List<AnnotationType>,
+): SelectionActions = SelectionActions(
+    onColor = { type, color ->
+        controller.setStyle(tools.lookFor(type).copy(color = color))
+        if (type == mark.type) controller.restyleMark(mark.id) { it.copy(color = color) }
+    },
+    onStroke = { type, stroke ->
+        controller.setStyle(tools.lookFor(type).copy(stroke = stroke))
+        if (type == mark.type) controller.restyleMark(mark.id) { it.copy(stroke = stroke) }
+    },
+    onMark = { type ->
+        if (type == AnnotationType.NOTE) {
+            onEditor(AnnotationEditor(mark.page, mark.rect, mark)) // the dialog takes the note text
+        } else {
+            val next = tools.lookFor(type) // each tool keeps its own colour and thickness
+            controller.setStyle(next)
+            controller.restyleMark(mark.id) { it.copy(type = type, color = next.color, stroke = next.stroke) }
+        }
+    },
+    onCopy = { controller.delete(mark.id) },
+    types = types,
+    lastLabel = R.string.reader_annotation_delete,
+)

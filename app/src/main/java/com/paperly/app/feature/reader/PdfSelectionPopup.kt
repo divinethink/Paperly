@@ -43,8 +43,8 @@ internal class SelectionViewport(
 
 /** What the bar can do; bundled so the bar composable stays within the detekt parameter limit. */
 internal class SelectionActions(
-    val onColor: (AnnotationColor) -> Unit,
-    val onStroke: (AnnotationStroke) -> Unit,
+    val onColor: (AnnotationType, AnnotationColor) -> Unit,
+    val onStroke: (AnnotationType, AnnotationStroke) -> Unit,
     val onMark: (AnnotationType) -> Unit,
     val onCopy: () -> Unit,
     val types: List<AnnotationType> = MARK_TYPES,
@@ -63,6 +63,7 @@ internal fun PdfSelectionPopup(
     viewModel: ReaderViewModel,
     port: SelectionViewport,
     onEditor: (AnnotationEditor) -> Unit,
+    types: List<AnnotationType>,
 ) {
     val selection by viewModel.textSelect.state.collectAsStateWithLifecycle()
     val annotate by viewModel.annotations.annotateMode.collectAsStateWithLifecycle()
@@ -81,11 +82,9 @@ internal fun PdfSelectionPopup(
     // the marks just placed on exactly this selection (one per page, still stored): colour/type changes restyle
     // them all, not add more
     val marks = items.filter { it.id in picked.markIds }
-    // the dot and panel show (and change) the look of the tool in use: the mark's own, else the last one used
-    val tool = marks.firstOrNull()?.type ?: toolInUse(style)
-    val look = tools.lookFor(tool)
-    val actions = selectionActions(SelectionContext(viewModel, context, picked, marks, tools), look, onEditor)
-    SelectionToolbar(look, marks.firstOrNull()?.type, actions) { bar, _ ->
+    val looks = ToolLooks(toolInUse(style), tools)
+    val actions = selectionActions(SelectionContext(viewModel, context, picked, marks, tools), types, onEditor)
+    SelectionToolbar(looks, marks.firstOrNull()?.type, actions) { bar, _ ->
         popupPlacement(picked, port, bar, gap, clearance)
     }
 }
@@ -101,12 +100,16 @@ private class SelectionContext(
 
 private fun selectionActions(
     ctx: SelectionContext,
-    look: AnnotateStyle,
+    types: List<AnnotationType>,
     onEditor: (AnnotationEditor) -> Unit,
 ): SelectionActions {
     val controller = ctx.viewModel.annotations
     fun restyleAll(change: (AnnotationContent) -> AnnotationContent) =
         ctx.marks.forEach { controller.restyleMark(it.id, change) }
+
+    // a colour or thickness picked for a tool also changes the marks just placed with that tool
+    fun restyleOwn(type: AnnotationType, change: (AnnotationContent) -> AnnotationContent) =
+        ctx.marks.filter { it.type == type }.forEach { controller.restyleMark(it.id, change) }
     fun annotateAs(type: AnnotationType) {
         val own = ctx.tools.lookFor(type) // each tool keeps its own colour and thickness
         if (type != AnnotationType.NOTE) controller.setStyle(own)
@@ -123,20 +126,20 @@ private fun selectionActions(
         }
     }
     return SelectionActions(
-        onColor = { color ->
-            controller.setStyle(look.copy(color = color))
-            restyleAll { c -> c.copy(color = color) }
+        onColor = { type, color ->
+            controller.setStyle(ctx.tools.lookFor(type).copy(color = color))
+            restyleOwn(type) { c -> c.copy(color = color) }
         },
-        onStroke = { stroke ->
-            controller.setStyle(look.copy(stroke = stroke))
-            restyleAll { c -> c.copy(stroke = stroke) }
+        onStroke = { type, stroke ->
+            controller.setStyle(ctx.tools.lookFor(type).copy(stroke = stroke))
+            restyleOwn(type) { c -> c.copy(stroke = stroke) }
         },
         onMark = ::annotateAs,
         onCopy = {
             copyText(ctx.context, ctx.picked.text)
             ctx.viewModel.textSelect.clear()
         },
-        types = PDF_MARK_TYPES,
+        types = types,
     )
 }
 

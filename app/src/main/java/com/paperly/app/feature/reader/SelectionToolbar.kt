@@ -25,10 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.paperly.app.R
 import com.paperly.app.domain.reader.AnnotateStyle
 import com.paperly.app.domain.reader.AnnotationStroke
 import com.paperly.app.domain.reader.AnnotationType
+import com.paperly.app.domain.reader.lookFor
 
 private val PanelPadding = 12.dp
 private val PanelBottom = 8.dp
@@ -39,62 +41,76 @@ private val DividerHeight = 24.dp
 private val ActionHeight = 42.dp // as tall as the icon buttons
 private val ActionPadding = 8.dp
 
+/** Each tool's remembered look and the tool the bar starts on. */
+internal class ToolLooks(
+    val current: AnnotationType,
+    private val tools: Map<AnnotationType, AnnotateStyle>,
+) {
+    fun of(type: AnnotationType): AnnotateStyle = tools.lookFor(type)
+}
+
 /**
- * The bar (colour dot | four mark icons | Note | Copy) and, under the dot, the colour + thickness panel. The panel
- * opens on the side of the bar away from the text ([FloatingToolbar]), so it never covers the marked line.
- * [place] puts the bar next to what it acts on.
+ * The bar (colour dot | mark icons | Note | Copy) and, under the dot, the panel: first the tool, then its colour and
+ * thickness (or highlight strength), so a colour always goes to the tool the user means. The panel opens on the side
+ * of the bar away from the text ([FloatingToolbar]). [place] puts the bar next to what it acts on.
  */
 @Composable
 internal fun SelectionToolbar(
-    style: AnnotateStyle,
+    looks: ToolLooks,
     marked: AnnotationType?,
     actions: SelectionActions,
     place: (bar: IntSize, area: IntSize) -> BarPlacement,
 ) {
-    var panel by remember { mutableStateOf(false) } // colour + thickness, opened by the colour dot
+    var panel by remember { mutableStateOf(false) } // opened by the colour dot
+    var picked by remember(marked) { mutableStateOf<AnnotationType?>(null) } // tool chosen inside the panel
+    val tool = picked ?: marked?.takeIf { it in actions.types }
+        ?: looks.current.takeIf { it in actions.types } ?: AnnotationType.HIGHLIGHT
     FloatingToolbar(
         panelOpen = panel,
         place = place,
-        panel = { SelectionPanel(style, actions) },
-        bar = { SelectionBarRow(style, marked, panel, actions) { panel = !panel } },
+        panel = { SelectionPanel(looks, tool, actions) { picked = it } },
+        bar = {
+            Row(Modifier.padding(horizontal = BarSide), verticalAlignment = Alignment.CenterVertically) {
+                ColorDot(looks.of(tool).color, panel) { panel = !panel }
+                BarDivider()
+                MarkIconRow(marked, { looks.of(it).color }, types = actions.types, onPick = actions.onMark)
+                BarDivider()
+                TextAction(R.string.reader_annotation_note) { actions.onMark(AnnotationType.NOTE) }
+                BarDivider()
+                TextAction(actions.lastLabel, actions.onCopy)
+            }
+        },
     )
 }
 
 @Composable
-private fun SelectionBarRow(
-    style: AnnotateStyle,
-    marked: AnnotationType?,
-    panelOpen: Boolean,
+private fun SelectionPanel(
+    looks: ToolLooks,
+    tool: AnnotationType,
     actions: SelectionActions,
-    onDot: () -> Unit,
+    onTool: (AnnotationType) -> Unit,
 ) {
-    Row(Modifier.padding(horizontal = BarSide), verticalAlignment = Alignment.CenterVertically) {
-        ColorDot(style.color, panelOpen, onDot)
-        BarDivider()
-        MarkIconRow(selected = marked, color = style.color, types = actions.types, onPick = actions.onMark)
-        BarDivider()
-        TextAction(R.string.reader_annotation_note) { actions.onMark(AnnotationType.NOTE) }
-        BarDivider()
-        TextAction(actions.lastLabel, actions.onCopy)
-    }
-}
-
-@Composable
-private fun SelectionPanel(style: AnnotateStyle, actions: SelectionActions) {
+    val strength: HighlightStrengthViewModel = hiltViewModel()
+    val style = looks.of(tool)
+    val rowShape = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = PanelPadding)
+        .clip(RoundedCornerShape(12.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant)
     Column(Modifier.padding(bottom = PanelBottom)) {
-        ColorRow(style.color, Modifier.fillMaxWidth().padding(vertical = PanelGap), actions.onColor)
-        // a highlight has no line, so no thickness to choose
-        if (AnnotationStroke.appliesTo(style.type)) {
-            StrokeRow(
-                style.stroke,
-                style.color,
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PanelPadding)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                actions.onStroke,
-            )
+        MarkIconRow(
+            tool,
+            { looks.of(it).color },
+            Modifier.fillMaxWidth().padding(top = PanelGap),
+            actions.types,
+            onTool,
+        )
+        ColorRow(style.color, Modifier.fillMaxWidth().padding(vertical = PanelGap)) { actions.onColor(tool, it) }
+        // a highlight has a strength, a line has a thickness
+        if (AnnotationStroke.appliesTo(tool)) {
+            StrokeRow(style.stroke, style.color, rowShape) { actions.onStroke(tool, it) }
+        } else {
+            StrengthRow(HighlightLook.strength, style.color, rowShape, strength::set)
         }
     }
 }

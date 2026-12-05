@@ -9,6 +9,7 @@ import com.paperly.app.domain.reader.AnnotateStyleStore
 import com.paperly.app.domain.reader.AnnotationColor
 import com.paperly.app.domain.reader.AnnotationStroke
 import com.paperly.app.domain.reader.AnnotationType
+import com.paperly.app.domain.reader.HighlightStrength
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -44,6 +45,14 @@ class AnnotateStyleStoreImpl @Inject constructor(
         .catch { if (it is IOException) emptyFlow<Preferences>() else throw it }
         .map { prefs -> TOOLS.associateWith { toolLook(prefs, it) } }
 
+    override val highlightStrength: Flow<HighlightStrength> = store.data
+        .catch { if (it is IOException) emptyFlow<Preferences>() else throw it }
+        .map { HighlightStrength.fromKey(it[HIGHLIGHT_KEY]) }
+
+    override suspend fun saveHighlightStrength(strength: HighlightStrength) {
+        store.edit { it[HIGHLIGHT_KEY] = strength.key }
+    }
+
     override suspend fun save(style: AnnotateStyle) {
         store.edit {
             it[TYPE_KEY] = style.type.key
@@ -72,6 +81,7 @@ class AnnotateStyleStoreImpl @Inject constructor(
     }
 
     private companion object {
+        val HIGHLIGHT_KEY = stringPreferencesKey("highlight_strength")
         val TYPE_KEY = stringPreferencesKey("annotate_type")
         val COLOR_KEY = stringPreferencesKey("annotate_color")
         val STROKE_KEY = stringPreferencesKey("annotate_stroke")

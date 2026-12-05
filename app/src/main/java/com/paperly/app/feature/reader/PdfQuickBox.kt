@@ -143,7 +143,12 @@ internal fun AnnotationHooks.withSelect(
  * like the text popup ([popupPlacement]); hidden in annotate/Reflow.
  */
 @Composable
-internal fun PdfQuickMenu(viewModel: ReaderViewModel, port: SelectionViewport, onEditor: (AnnotationEditor) -> Unit) {
+internal fun PdfQuickMenu(
+    viewModel: ReaderViewModel,
+    port: SelectionViewport,
+    onEditor: (AnnotationEditor) -> Unit,
+    types: List<AnnotationType>,
+) {
     val controller = viewModel.annotations
     val pending by controller.pending.collectAsStateWithLifecycle()
     val annotate by controller.annotateMode.collectAsStateWithLifecycle()
@@ -157,16 +162,15 @@ internal fun PdfQuickMenu(viewModel: ReaderViewModel, port: SelectionViewport, o
     val copyPage = rememberOcrCopy(viewModel)
     val density = LocalDensity.current
     val gap = with(density) { QuickGap.toPx() }
-    val look = tools.lookFor(toolInUse(style))
     val actions = SelectionActions(
-        onColor = { controller.setStyle(look.copy(color = it)) },
-        onStroke = { controller.setStyle(look.copy(stroke = it)) },
+        onColor = { type, color -> controller.setStyle(tools.lookFor(type).copy(color = color)) },
+        onStroke = { type, stroke -> controller.setStyle(tools.lookFor(type).copy(stroke = stroke)) },
         onMark = { type -> controller.commitQuick(type)?.let(onEditor) },
         onCopy = { copyPage(parts.page) },
-        types = PDF_MARK_TYPES,
+        types = types,
     )
     val where = PdfSelection.single(parts.page, parts.rects, "")
-    SelectionToolbar(look, null, actions) { bar, _ ->
+    SelectionToolbar(ToolLooks(toolInUse(style), tools), null, actions) { bar, _ ->
         popupPlacement(where, port, bar, gap, gap * QUICK_BELOW_FACTOR)
     }
 }

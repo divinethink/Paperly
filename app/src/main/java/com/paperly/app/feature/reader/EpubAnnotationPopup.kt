@@ -11,13 +11,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paperly.app.R
+import com.paperly.app.domain.reader.AnnotateStyle
 import com.paperly.app.domain.reader.AnnotationColor
 import com.paperly.app.domain.reader.AnnotationContent
 import com.paperly.app.domain.reader.AnnotationStroke
 import com.paperly.app.domain.reader.AnnotationType
 import com.paperly.app.domain.reader.EpubAnnotation
+import com.paperly.app.domain.reader.lookFor
 
 private val PopupWidth = 300.dp
 
@@ -36,19 +39,28 @@ internal fun EpubAnnotationPopup(annotations: EpubAnnotationController) {
 
 @Composable
 private fun TappedMenu(item: EpubAnnotation, annotations: EpubAnnotationController) {
-    fun change(type: AnnotationType, color: AnnotationColor?, stroke: AnnotationStroke? = item.stroke) {
+    val tools by annotations.tools.collectAsStateWithLifecycle()
+
+    // the popup stays open, so colour, type and thickness can be changed one after another
+    fun change(type: AnnotationType, color: AnnotationColor, stroke: AnnotationStroke?) {
         annotations.save(EpubAnnotationEditor(null, item), AnnotationContent(type, color, item.noteText, stroke))
-        annotations.dismissTap()
+        annotations.setStyle(AnnotateStyle(type, color, stroke ?: tools.lookFor(type).stroke))
     }
     Column {
         if (item.type != AnnotationType.NOTE) {
             val current = item.color ?: AnnotationColor.defaultFor(item.type)
-            ColorRow(current, Modifier.fillMaxWidth()) { change(item.type, it) }
-            MarkIconRow(item.type, current, Modifier.fillMaxWidth()) { change(it, current) }
+            ColorRow(current, Modifier.fillMaxWidth()) { change(item.type, it, item.stroke) }
+            val colorOf = { type: AnnotationType -> if (type == item.type) current else tools.lookFor(type).color }
+            MarkIconRow(item.type, colorOf, Modifier.fillMaxWidth()) {
+                if (it != item.type) change(it, tools.lookFor(it).color, tools.lookFor(it).stroke)
+            }
             if (AnnotationStroke.appliesTo(item.type)) {
                 StrokeRow(item.stroke ?: AnnotationStroke.MEDIUM, current, Modifier.fillMaxWidth()) {
-                    change(item.type, item.color, it)
+                    change(item.type, current, it)
                 }
+            } else {
+                val strength: HighlightStrengthViewModel = hiltViewModel()
+                StrengthRow(HighlightLook.strength, current, Modifier.fillMaxWidth(), strength::set)
             }
         }
         Row {

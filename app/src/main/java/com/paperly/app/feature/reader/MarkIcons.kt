@@ -38,6 +38,7 @@ import com.paperly.app.R
 import com.paperly.app.domain.reader.AnnotationColor
 import com.paperly.app.domain.reader.AnnotationStroke
 import com.paperly.app.domain.reader.AnnotationType
+import com.paperly.app.domain.reader.HighlightStrength
 
 private val MarkButton = 42.dp
 private val CompactMark = 32.dp // five icons (PDF, with Box) must fit the bar on a narrow phone
@@ -67,19 +68,19 @@ internal val PDF_MARK_TYPES = MARK_TYPES + AnnotationType.BOX
 
 /**
  * One-tap mark buttons (Highlight, Underline, Squiggly, Strikethrough): a letter "A" drawn with the mark in the
- * [color] it will get, so the toolbar previews the result. [selected] outlines the type an annotation already has.
+ * colour it will get ([colorOf]), so the toolbar previews the result. [selected] outlines one type.
  */
 @Composable
 internal fun MarkIconRow(
     selected: AnnotationType?,
-    color: AnnotationColor,
+    colorOf: (AnnotationType) -> AnnotationColor,
     modifier: Modifier = Modifier,
     types: List<AnnotationType> = MARK_TYPES,
     onPick: (AnnotationType) -> Unit,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         val compact = types.size > MARK_TYPES.size
-        types.forEach { type -> MarkIcon(type, color.argb(), type == selected, compact) { onPick(type) } }
+        types.forEach { type -> MarkIcon(type, colorOf(type).argb(), type == selected, compact) { onPick(type) } }
     }
 }
 
@@ -132,6 +133,43 @@ internal fun ColorDot(color: AnnotationColor, open: Boolean, onClick: () -> Unit
     ) {
         Box(Modifier.size(DotSize).clip(CircleShape).background(color.argb()))
     }
+}
+
+/** Light / Medium / Strong for all highlights: each button previews the fill in the [color] it will get. */
+@Composable
+internal fun StrengthRow(
+    selected: HighlightStrength,
+    color: AnnotationColor,
+    modifier: Modifier = Modifier,
+    onPick: (HighlightStrength) -> Unit,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        HighlightStrength.entries.forEach { option ->
+            val label = stringResource(strengthLabel(option))
+            val on = option == selected
+            val background = if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+            Column(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .widthIn(min = StrokeCell)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(background)
+                    .clickable(onClickLabel = label, role = Role.Button) { onPick(option) }
+                    .semantics { contentDescription = label },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(Modifier.width(StrokePreview).height(12.dp).background(color.argb().copy(alpha = option.alpha)))
+                Text(label, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+private fun strengthLabel(strength: HighlightStrength): Int = when (strength) {
+    HighlightStrength.LIGHT -> R.string.reader_annotation_strength_light
+    HighlightStrength.MEDIUM -> R.string.reader_annotation_stroke_medium
+    HighlightStrength.STRONG -> R.string.reader_annotation_strength_strong
 }
 
 /** Thin / Medium / Thick: each button previews its line in the [color] it will get. */

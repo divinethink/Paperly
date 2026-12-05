@@ -13,7 +13,7 @@ private const val WAVE_W = 6
 private const val WAVE_H = 4
 
 /** The look of an underline-family mark in the book. */
-internal enum class EpubLineKind { UNDERLINE, SQUIGGLY, STRIKETHROUGH }
+internal enum class EpubLineKind { UNDERLINE, SQUIGGLY, STRIKETHROUGH, HIGHLIGHT }
 
 /**
  * Readium has only a fixed-weight underline, so line marks (underline, squiggly, strikethrough) get this custom style:
@@ -43,11 +43,24 @@ internal data class EpubLineStyle(val kind: EpubLineKind, val tint: Int, val wei
 
 private fun hexOf(argb: Int) = "#%06X".format(argb and RGB_MASK)
 
+private const val CHANNEL = 0xFF
+private const val RED_SHIFT = 16
+private const val GREEN_SHIFT = 8
+private const val ALPHA_SHIFT = 24
+
+private fun rgbaOf(argb: Int): String {
+    val red = argb shr RED_SHIFT and CHANNEL
+    val green = argb shr GREEN_SHIFT and CHANNEL
+    val alpha = (argb ushr ALPHA_SHIFT).toFloat() / CHANNEL
+    return "rgba($red, $green, ${argb and CHANNEL}, $alpha)"
+}
+
 /** One line of CSS (inline, `!important` as Readium's own templates do) for the box Readium puts on each text line. */
 internal fun epubLineCss(style: EpubLineStyle): String {
     val hex = hexOf(style.tint)
     val weight = style.weightDp
     val body = when (style.kind) {
+        EpubLineKind.HIGHLIGHT -> "background-color: ${rgbaOf(style.tint)} !important;"
         EpubLineKind.UNDERLINE -> "border-bottom: ${weight}px solid $hex !important;"
         EpubLineKind.STRIKETHROUGH ->
             "background: linear-gradient($hex, $hex) no-repeat center / 100% ${weight}px !important;"

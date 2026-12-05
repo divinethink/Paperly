@@ -45,6 +45,7 @@ fun ReaderRoute(
     comfortViewModel: ReaderComfortViewModel = hiltViewModel(),
     settingsViewModel: EpubSettingsViewModel = hiltViewModel(),
 ) {
+    hiltViewModel<HighlightStrengthViewModel>() // loads the saved highlight strength for PDF and EPUB pages
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val comfort by comfortViewModel.comfort.collectAsStateWithLifecycle()
     val pageTheme by settingsViewModel.theme.collectAsStateWithLifecycle()

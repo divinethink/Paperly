@@ -42,7 +42,6 @@ private val NoteFill = Color(0x3342A5F5)
 private val NoteStroke = Color(0xFF1E88E5)
 private val DraftFill = Color(0x3300796B)
 private val LineWidth = 1.5.dp // on-screen thickness; drawAnnotations divides by the zoom so it stays constant
-private const val HIGHLIGHT_ALPHA = 0.4f
 internal const val UNDERLINE_AT = 0.96f // near the line-box bottom, below Bengali vowel signs; tune if high/low
 private const val STRIKE_AT = 0.5f
 private const val SQUIGGLE_STEP = 2.5f // half-wave length, in line widths
@@ -149,7 +148,7 @@ private fun DrawScope.drawPart(type: AnnotationType, r: MatchRect, base: Color, 
     val at = if (type == AnnotationType.STRIKETHROUGH) STRIKE_AT else UNDERLINE_AT
     val lineY = topLeft.y + area.height * at
     when (type) {
-        AnnotationType.HIGHLIGHT -> drawRect(base.copy(alpha = HIGHLIGHT_ALPHA), topLeft, area)
+        AnnotationType.HIGHLIGHT -> drawRect(base.copy(alpha = HighlightLook.strength.alpha), topLeft, area)
         AnnotationType.NOTE -> {
             drawRect(NoteFill, topLeft, area)
             drawRect(NoteStroke, topLeft, area, style = Stroke(lineWidth))

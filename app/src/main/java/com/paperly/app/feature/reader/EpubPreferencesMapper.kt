@@ -23,6 +23,8 @@ internal fun EpubTypography.toReadium(theme: ReaderTheme, systemDark: Boolean) =
     lineHeight = lineSpacing.toDouble(),
     pageMargins = margin.toDouble(),
     publisherStyles = false,
+    // words split with a hyphen can leave the selection handles away from the selected text
+    hyphens = false,
     // Left by default: justify opens big word gaps at larger text sizes, so it is opt-in.
     textAlign = if (justify) TextAlign.JUSTIFY else TextAlign.START,
     scroll = scroll,
