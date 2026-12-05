@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.paperly.app.R
 import com.paperly.app.domain.reader.AnnotateStyle
 import com.paperly.app.domain.reader.Annotation
 import com.paperly.app.domain.reader.AnnotationColor
@@ -83,6 +82,5 @@ private fun markEditActions(
     },
     onCopy = { controller.delete(mark.id) },
     types = types,
-    lastIcon = R.drawable.ic_mark_delete,
-    lastLabel = R.string.reader_annotation_delete,
+    last = BarAction.Delete,
 )

@@ -84,7 +84,7 @@ internal fun SelectionToolbar(
                 IconAction(R.drawable.ic_mark_note, R.string.reader_annotation_note) {
                     actions.onMark(AnnotationType.NOTE)
                 }
-                IconAction(actions.lastIcon, actions.lastLabel, actions.onCopy)
+                IconAction(actions.last.icon, actions.last.label, actions.onCopy)
             }
         },
     )

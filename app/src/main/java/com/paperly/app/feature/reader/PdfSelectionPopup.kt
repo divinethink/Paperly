@@ -49,10 +49,17 @@ internal class SelectionActions(
     val onMark: (AnnotationType) -> Unit,
     val onCopy: () -> Unit,
     val types: List<AnnotationType> = MARK_TYPES,
-    /** Icon and spoken label of the last button of the bar ([onCopy] runs it): Copy for text, Delete for a mark. */
-    @DrawableRes val lastIcon: Int = R.drawable.ic_mark_copy,
-    @StringRes val lastLabel: Int = R.string.reader_select_copy,
+    /** The last button of the bar ([onCopy] runs it): Copy for selected text, Delete for a picked mark. */
+    val last: BarAction = BarAction.Copy,
 )
+
+/** Icon and spoken label (no visible text) of a bar button. */
+internal class BarAction(@DrawableRes val icon: Int, @StringRes val label: Int) {
+    companion object {
+        val Copy = BarAction(R.drawable.ic_mark_copy, R.string.reader_select_copy)
+        val Delete = BarAction(R.drawable.ic_mark_delete, R.string.reader_annotation_delete)
+    }
+}
 
 /**
  * Floating one-row bar right above the selected text (below it when there is no room), inside the page area:
