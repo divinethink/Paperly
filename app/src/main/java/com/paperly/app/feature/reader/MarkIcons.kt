@@ -41,7 +41,7 @@ import com.paperly.app.domain.reader.AnnotationType
 import com.paperly.app.domain.reader.HighlightStrength
 
 private val MarkButton = 42.dp
-private val CompactMark = 32.dp // five icons (PDF, with Box) must fit the bar on a narrow phone
+private val CompactMark = 32.dp // four mark icons (PDF, with Box) plus dot, Note, Copy must fit a narrow phone
 private val DotSize = 22.dp
 private val StrokeCell = 64.dp
 private val StrokePreview = 36.dp
@@ -55,19 +55,18 @@ private const val FILL_ALPHA = 0.45f
 private const val UNDER_AT = 0.92f
 private const val MIDDLE_AT = 0.5f
 
-/** The four text-mark types, in toolbar order. */
+/** The three text-mark types, in toolbar order (saved Strikethrough marks still show and can be edited). */
 internal val MARK_TYPES = listOf(
     AnnotationType.HIGHLIGHT,
     AnnotationType.UNDERLINE,
     AnnotationType.SQUIGGLY,
-    AnnotationType.STRIKETHROUGH,
 )
 
-/** PDF adds Box (a frame round the text) after the four. */
+/** PDF adds Box (a frame round the text) after the three. */
 internal val PDF_MARK_TYPES = MARK_TYPES + AnnotationType.BOX
 
 /**
- * One-tap mark buttons (Highlight, Underline, Squiggly, Strikethrough): a letter "A" drawn with the mark in the
+ * One-tap mark buttons (Highlight, Underline, Squiggly): a letter "A" drawn with the mark in the
  * colour it will get ([colorOf]), so the toolbar previews the result. [selected] outlines one type.
  */
 @Composable

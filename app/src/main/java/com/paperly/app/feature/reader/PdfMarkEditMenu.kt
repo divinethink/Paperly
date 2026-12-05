@@ -83,5 +83,6 @@ private fun markEditActions(
     },
     onCopy = { controller.delete(mark.id) },
     types = types,
+    lastIcon = R.drawable.ic_mark_delete,
     lastLabel = R.string.reader_annotation_delete,
 )

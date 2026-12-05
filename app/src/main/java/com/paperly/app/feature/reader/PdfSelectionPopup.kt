@@ -3,6 +3,7 @@ package com.paperly.app.feature.reader
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -27,7 +28,7 @@ private val HandleClearance = 36.dp // below the last line sit the round selecti
 private const val LINES_ABOVE = 2f
 private const val MAX_GAP_FACTOR = 1.5f // two lines of a tall rect must not push the menu far away: cap at 1.5 x gap
 private const val HALF = 0.5f
-private const val PANEL_RESERVE_FACTOR = 2.8f // the open colour panel is about 2.7 bars tall (122 dp vs 46 dp)
+private const val PANEL_RESERVE_FACTOR = 1.8f // the open colour panel (colour + thickness rows) is under 1.7 bars tall
 
 /** What the popup needs to turn page fractions into screen pixels: list scroll, zoom, page width, viewport size. */
 internal class SelectionViewport(
@@ -48,13 +49,14 @@ internal class SelectionActions(
     val onMark: (AnnotationType) -> Unit,
     val onCopy: () -> Unit,
     val types: List<AnnotationType> = MARK_TYPES,
-    /** Label of the last button of the bar ([onCopy] runs it): Copy for selected text, Delete for a picked mark. */
+    /** Icon and spoken label of the last button of the bar ([onCopy] runs it): Copy for text, Delete for a mark. */
+    @DrawableRes val lastIcon: Int = R.drawable.ic_mark_copy,
     @StringRes val lastLabel: Int = R.string.reader_select_copy,
 )
 
 /**
  * Floating one-row bar right above the selected text (below it when there is no room), inside the page area:
- * colour dot, Highlight / Underline / Squiggly / Strikethrough one-tap icons, Note, Copy. The dot opens a colour and
+ * colour dot, Highlight / Underline / Squiggly one-tap icons, Note, Copy (icons only). The dot opens a colour and
  * thickness panel; a mark saves with what is shown. Hidden in annotate mode, Reflow and while a finger is down on
  * the selection (only the magnifier shows then); it returns when the finger lifts.
  */

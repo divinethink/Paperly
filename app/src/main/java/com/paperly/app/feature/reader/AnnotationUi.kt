@@ -197,6 +197,9 @@ fun AnnotationEditorHost(editor: AnnotationEditor?, controller: AnnotationContro
     )
 }
 
+/** Types a new mark can no longer take (Box has its own button, Strikethrough was dropped); saved ones still show. */
+private fun isRetired(type: AnnotationType) = type == AnnotationType.BOX || type == AnnotationType.STRIKETHROUGH
+
 /** Dialog exits bundled, so the dialog signature stays within the detekt parameter limit. */
 internal class EditorCallbacks(
     val onSave: (AnnotationContent) -> Unit,
@@ -227,7 +230,7 @@ internal fun AnnotationEditorDialog(
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                AnnotationType.entries.filter { it != AnnotationType.BOX || existing?.type == it }.forEach { option ->
+                AnnotationType.entries.filter { !isRetired(it) || existing?.type == it }.forEach { option ->
                     TypeOption(option, selected = option == type) { type = option }
                 }
                 if (!isNote) {

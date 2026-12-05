@@ -26,7 +26,6 @@ internal val PDF_STRIP_TYPES = listOf(
     AnnotationType.HIGHLIGHT to R.string.reader_annotation_highlight,
     AnnotationType.UNDERLINE to R.string.reader_annotation_underline,
     AnnotationType.SQUIGGLY to R.string.reader_annotation_squiggly,
-    AnnotationType.STRIKETHROUGH to R.string.reader_annotation_strikethrough,
     AnnotationType.NOTE to R.string.reader_annotation_note,
 )
 
