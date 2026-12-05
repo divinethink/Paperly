@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private const val BADGE_ALPHA = 0.6f
+private const val BADGE_ALPHA = 0.88f
 private const val BADGE_HIDE_MS = 1500L
 
 /** "5 / 15" badge: appears on a page change or when the bars toggle, then fades away. */

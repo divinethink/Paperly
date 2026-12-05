@@ -94,13 +94,14 @@ fun ReaderScreen(onBack: () -> Unit, viewModel: ReaderViewModel = hiltViewModel(
     val scanPages: ScanPageViewModel = hiltViewModel()
     val isScan by scanPages.isScan.collectAsStateWithLifecycle()
     if (isScan) {
-        // Scanned documents: soft grey desk behind white sheets in Light/Auto-light; other themes tint the sheets.
+        // Scanned documents: the sheets always show their true colours (the filter already made the paper white);
+        // the reading theme only colours the desk behind them: soft grey in Light/Auto-light, the theme colour else.
         val dark = MaterialTheme.colorScheme.background.luminance() < DARK_LUMINANCE_THRESHOLD
         val plain = theme == ReaderTheme.LIGHT || (theme == ReaderTheme.AUTO && !isSystemInDarkTheme())
         val desk = if (plain) (if (dark) ScanDeskDark else ScanDeskLight) else palette.background
         val onDesk = if (plain) (if (dark) Color.White else Color.Black) else palette.content
         Surface(Modifier.fillMaxSize(), color = desk, contentColor = onDesk) {
-            ReaderContent(state, viewModel, listState, if (plain) null else palette.pageFilter, leave)
+            ReaderContent(state, viewModel, listState, null, leave)
         }
     } else {
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = palette.content)) {
