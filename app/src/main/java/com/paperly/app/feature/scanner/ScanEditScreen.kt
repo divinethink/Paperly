@@ -89,9 +89,18 @@ private val ControlsMaxHeight = 340.dp
 private fun editTitle(cropping: Boolean): Int =
     if (cropping) R.string.scan_edit_border_title else R.string.scan_edit_page_title
 
+/** Crop step of a multi-page scan also says which page it is on ("Border adjustment (3/10)"). */
+@Composable
+private fun editTitleText(state: ScanEditUi): String =
+    if (state.cropping && state.pages.size > 1) {
+        stringResource(R.string.scan_edit_border_title_n, state.current + 1, state.pages.size)
+    } else {
+        stringResource(editTitle(state.cropping))
+    }
+
 @Composable
 private fun EditTopBar(state: ScanEditUi, onClose: () -> Unit, onSave: () -> Unit, onCopyText: () -> Unit) {
-    PaperlyTopBar(stringResource(editTitle(state.cropping)), onBack = { if (!state.saving) onClose() }) {
+    PaperlyTopBar(editTitleText(state), onBack = { if (!state.saving) onClose() }) {
         // Crop step: only "Next" (bottom bar). Copy text + Save belong to the page step.
         if (!state.cropping) {
             IconButton(onClick = onCopyText, enabled = !state.saving && !state.loading) {
@@ -200,4 +209,5 @@ private fun ErrorDialogs(state: ScanEditUi, viewModel: ScanEditViewModel) {
     if (state.addFailed) FailedDialog(null, viewModel::dismissError)
     state.failed?.let { FailedDialog(it, viewModel::dismissError) }
     if (state.deleteBlocked) BlockedDialog(viewModel::dismissDeleteBlocked)
+    if (state.batchPending) ScanBatchDialog(state.pages.size, viewModel::applyBatch, viewModel::skipBatch)
 }

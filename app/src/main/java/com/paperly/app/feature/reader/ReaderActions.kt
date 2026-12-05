@@ -17,14 +17,17 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,11 +54,13 @@ import kotlinx.coroutines.launch
 private const val MENU_RADIUS = 24
 private const val SEARCH_SLOT_DP = 48
 private const val UNMARKED_ALPHA = 0.6f
+private const val SCAN_BAR_BUTTON_DP = 40 // slimmer buttons on the scan bar so the page name has room
 
 /** What the top bar needs to flip Fit-width / Fit-height. */
 internal class FitToggle(val fitHeight: Boolean, val onToggle: () -> Unit)
 
 /** PDF Reader top bar: Back, search (when the text layer is readable) and, once pages exist, the actions. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderTopBar(viewModel: ReaderViewModel, listState: LazyListState, fit: FitToggle, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,26 +79,35 @@ internal fun ReaderTopBar(viewModel: ReaderViewModel, listState: LazyListState, 
             onDismiss = { goToPage = false },
         )
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.reader_back))
-        }
-        if (isScan && state.pageCount > 0) {
-            ScanTitleAndTools(scanPages, listState.firstVisibleItemIndex)
-        } else {
-            ReaderBarTitle(state.document?.title.orEmpty())
-        }
-        if (search.available) {
-            IconButton(onClick = viewModel.search::toggle) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.reader_search))
+    val buttonSize = if (isScan) SCAN_BAR_BUTTON_DP.dp else LocalMinimumInteractiveComponentSize.current
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides buttonSize) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.reader_back))
             }
-        } else if (!search.probed) {
-            // Keeps the slot until the pages are sampled, so the icons on the right do not jump when Search appears.
-            Spacer(Modifier.size(SEARCH_SLOT_DP.dp))
+            if (isScan && state.pageCount > 0) {
+                ScanTitleAndTools(scanPages, listState.firstVisibleItemIndex)
+            } else {
+                ReaderBarTitle(state.document?.title.orEmpty())
+            }
+            SearchSlot(viewModel, search, buttonSize)
+            if (state.pageCount > 0) {
+                val page = listState.firstVisibleItemIndex
+                ReaderActions(viewModel, page, fit.fitHeight, fit.onToggle) { goToPage = true }
+            }
         }
-        if (state.pageCount > 0) {
-            ReaderActions(viewModel, listState.firstVisibleItemIndex, fit.fitHeight, fit.onToggle) { goToPage = true }
+    }
+}
+
+/** Search icon; until the pages are sampled its place stays empty, so the icons on the right do not jump. */
+@Composable
+private fun SearchSlot(viewModel: ReaderViewModel, search: SearchUiState, buttonSize: Dp) {
+    if (search.available) {
+        IconButton(onClick = viewModel.search::toggle) {
+            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.reader_search))
         }
+    } else if (!search.probed) {
+        Spacer(Modifier.size(minOf(buttonSize, SEARCH_SLOT_DP.dp)))
     }
 }
 

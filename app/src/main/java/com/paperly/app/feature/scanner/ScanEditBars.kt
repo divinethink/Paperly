@@ -54,11 +54,20 @@ internal fun EditBottomBar(state: ScanEditUi, viewModel: ScanEditViewModel, onAd
             ToolItem(ScanEditIcons.Rotate, R.string.scan_edit_rotate, !page.locked) {
                 viewModel.edit(ScanEditPage::rotated)
             }
+            val lastCrop = state.stepThrough && state.cropping && state.current == state.pages.size - 1
             ToolItem(
-                if (state.cropping) ScanEditIcons.Next else ScanEditIcons.Crop,
-                if (state.cropping) R.string.scan_edit_crop_next else R.string.scan_edit_crop,
-                !page.locked,
-                viewModel::toggleCrop,
+                when {
+                    lastCrop -> ScanEditIcons.Done
+                    state.cropping -> ScanEditIcons.Next
+                    else -> ScanEditIcons.Crop
+                },
+                when {
+                    lastCrop -> R.string.scan_edit_crop_save
+                    state.cropping -> R.string.scan_edit_crop_next
+                    else -> R.string.scan_edit_crop
+                },
+                !page.locked && !state.saving,
+                if (state.cropping) viewModel::onCropNext else viewModel::toggleCrop,
             )
             ToolItem(ScanEditIcons.Adjust, R.string.scan_adjust, true, onAdjust)
         }

@@ -3,12 +3,15 @@ package com.paperly.app.feature.reader
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,13 +82,28 @@ internal fun ScanPages(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             userScrollEnabled = !zoomed,
-            flingBehavior = rememberSnapFlingBehavior(listState),
+            flingBehavior = rememberOnePageFling(listState),
         ) {
             items(count = pageCount, key = { it }) { index ->
                 ScanPage(viewModel, index, pageCount, hooks) { zoomed = it }
             }
         }
     }
+}
+
+/**
+ * One page per swipe, however fast the flick: the fling only settles on the next or previous page and never runs
+ * on past it (the default snap fling skipped several pages). Same idea as a pager's "at most one page".
+ */
+@Composable
+private fun rememberOnePageFling(listState: LazyListState): FlingBehavior {
+    val provider = remember(listState) {
+        val base = SnapLayoutInfoProvider(listState, SnapPosition.Center)
+        object : SnapLayoutInfoProvider by base {
+            override fun calculateApproachOffset(velocity: Float, decayOffset: Float): Float = 0f
+        }
+    }
+    return rememberSnapFlingBehavior(provider)
 }
 
 /** Reading-theme tint for the scanned sheets (null = none); read by each page instead of a seventh parameter. */

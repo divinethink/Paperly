@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.paperly.app.data.scanner.ScanPageRenderer
+import com.paperly.app.domain.scanner.CropNext
 import com.paperly.app.domain.scanner.SCAN_FILTER_CHOICES
 import com.paperly.app.domain.scanner.ScanEditPage
 import com.paperly.app.domain.scanner.ScanEditRepository
@@ -16,7 +17,9 @@ import com.paperly.app.domain.scanner.ScanOcrRepository
 import com.paperly.app.domain.scanner.ScanOutputSettings
 import com.paperly.app.domain.scanner.ScanQuad
 import com.paperly.app.domain.scanner.asFreshScan
+import com.paperly.app.domain.scanner.batchLook
 import com.paperly.app.domain.scanner.canDeleteAt
+import com.paperly.app.domain.scanner.cropNextAction
 import com.paperly.app.domain.scanner.moved
 import com.paperly.app.domain.scanner.toggledBw
 import com.paperly.app.domain.scanner.withFilter
@@ -65,6 +68,10 @@ data class ScanEditUi(
     val deleteBlocked: Boolean = false,
     /** A fresh scan was thrown away (the picture is deleted again): the screen leaves for a retake. */
     val discarded: Boolean = false,
+    /** A fresh multi-page scan: the crop step walks through the pages one by one and saves after the last. */
+    val stepThrough: Boolean = false,
+    /** The one-time "same look for all pages" question of such a scan is still to be answered. */
+    val batchPending: Boolean = false,
 ) {
     val page: ScanEditPage? get() = pages.getOrNull(current)
 }
@@ -110,10 +117,13 @@ class ScanEditViewModel @Inject constructor(
             } else {
                 // A fresh scan starts with the Docs filter; "dirty" so Save is active and writes that look.
                 val shown = if (isNewScan) pages.map { it.asFreshScan() } else pages
+                val batch = isNewScan && shown.size > 1
                 _state.value = ScanEditUi(
                     loading = false,
                     pages = shown,
                     dirty = isNewScan,
+                    stepThrough = batch,
+                    batchPending = batch,
                     autoAdd = addAtStart,
                     autoPick = pickAtStart,
                     awaitingAdd = addAtStart || pickAtStart,
@@ -186,6 +196,29 @@ class ScanEditViewModel @Inject constructor(
         if (state.page?.locked != false) return
         _state.update { it.copy(cropping = !it.cropping) }
         if (state.cropping) refreshPreview() // leaving the crop view: show the flattened result
+    }
+
+    /** Batch question answered: every page of the fresh scan gets one look (nothing is written until Save). */
+    fun applyBatch(filter: ScanFilter, blackWhite: Boolean) {
+        val look = batchLook(filter, blackWhite)
+        _state.update { it.copy(pages = it.pages.withFilterAll(look), batchPending = false, dirty = true) }
+    }
+
+    /** Batch question cancelled: the pages keep their default look. */
+    fun skipBatch() = _state.update { it.copy(batchPending = false) }
+
+    /**
+     * Crop step "Next". A fresh multi-page scan goes on to the next page's crop and saves after the last one
+     * (Notebloc style); everything else leaves the crop step for the filter step as before.
+     */
+    fun onCropNext() {
+        val state = _state.value
+        if (state.saving) return
+        when (cropNextAction(state.stepThrough, state.cropping, state.current, state.pages.size)) {
+            CropNext.TOGGLE -> toggleCrop()
+            CropNext.NEXT_PAGE -> if (!state.loading) showPage(state.current + 1, cropFirst = true)
+            CropNext.SAVE -> if (!state.loading) save()
+        }
     }
 
     /** Recognised text of the SAVED scan (null = nothing read yet, e.g. the Settings switch is OFF). */
@@ -286,7 +319,8 @@ class ScanEditViewModel @Inject constructor(
             val source = file?.let { decodeOrNull(it) }
             sourceBitmap = source
             _state.update { it.copy(source = source?.asImageBitmap(), loading = false) }
-            renderInto(_state)
+            // Walking through the crops of a fresh scan: the filtered preview is not shown, so it is not rendered.
+            if (!(_state.value.stepThrough && _state.value.cropping)) renderInto(_state)
         }
     }
 

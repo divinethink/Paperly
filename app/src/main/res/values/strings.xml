@@ -241,6 +241,11 @@
     <string name="scan_edit_crop">Crop</string>
     <string name="scan_edit_full_image">Full image</string>
     <string name="scan_edit_crop_next">Next</string>
+    <string name="scan_edit_crop_save">Save</string>
+    <string name="scan_batch_title">Same look for all pages</string>
+    <string name="scan_batch_body">Pick one look for all %1$d pages. You can still change any page later.</string>
+    <string name="scan_batch_bw">Black and white</string>
+    <string name="scan_batch_apply">Apply</string>
     <string name="scan_edit_reset">Reset</string>
     <string name="scan_filter_original">Original</string>
     <string name="scan_filter_color">Color</string>
@@ -273,6 +278,7 @@
     <string name="scan_edit_pages">Edit pages</string>
     <string name="scan_bar_ocr">OCR</string>
     <string name="scan_edit_border_title">Border adjustment</string>
+    <string name="scan_edit_border_title_n">Border adjustment (%1$d/%2$d)</string>
     <string name="scan_edit_page_title">Edit page</string>
     <string name="scan_edit_processing">Processing…</string>
     <string name="scan_edit_add_scan">Add scan</string>

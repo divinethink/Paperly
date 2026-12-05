@@ -103,19 +103,25 @@ fun ScanScreen(
         }
     }
     SavedEffect(state, viewModel) { editId, openId -> onSaved(editId, openId, fromCamera) }
-    if (state.saving && fromCamera) CameraSavingContent() else ScanFallbackContent(state, openCamera, openGallery)
+    if (state.saving) SavingContent(dark = fromCamera) else ScanFallbackContent(state, openCamera, openGallery)
 }
 
-/** Right after the shutter: black like the camera, so the wait does not flash the Scan buttons screen. */
+/**
+ * While the pictures are saved: after the shutter it is black like the camera (no flash of the Scan buttons);
+ * after a gallery pick it is the normal page with a spinner, instead of faded buttons.
+ */
 @Composable
-private fun CameraSavingContent() {
+private fun SavingContent(dark: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val background = if (dark) Color.Black else scheme.background
+    val content = if (dark) Color.White else scheme.onBackground
     Column(
-        Modifier.fillMaxSize().background(Color.Black),
+        Modifier.fillMaxSize().background(background),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(color = Color.White)
-        Text(stringResource(R.string.scan_saving), Modifier.padding(top = 16.dp), color = Color.White)
+        CircularProgressIndicator(color = if (dark) Color.White else scheme.primary)
+        Text(stringResource(R.string.scan_saving), Modifier.padding(top = 16.dp), color = content)
     }
 }
 
@@ -135,7 +141,6 @@ private fun ScanFallbackContent(state: ScanUiState, onScan: () -> Unit, onGaller
             ScanChoiceCard(gallery, !state.saving, Modifier.weight(1f))
             ScanChoiceCard(camera, !state.saving, Modifier.weight(1f))
         }
-        if (state.saving) Text(stringResource(R.string.scan_saving))
         state.error?.let {
             val message = if (it == ScanError.Unavailable) R.string.scan_error_unavailable else R.string.scan_error_save
             Text(stringResource(message), color = MaterialTheme.colorScheme.error)
