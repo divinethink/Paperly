@@ -42,6 +42,7 @@ import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.publication.Publication
 
 private const val BAR_ALPHA = 1f
 private const val PERCENT = 100
@@ -124,10 +125,24 @@ internal fun EpubTopBar(
 
 /** Thin progress line + "chapter ... percent" (from the live locator; whole-book progress). */
 @Composable
-internal fun EpubBottomBar(locator: Locator?, minutesLeft: Int?, modifier: Modifier = Modifier) {
+internal fun EpubBottomBar(
+    locator: Locator?,
+    minutesLeft: Int?,
+    publication: Publication?,
+    modifier: Modifier = Modifier,
+) {
+    val page = rememberPageNumber(publication, locator)
     val fraction = (locator?.locations?.totalProgression ?: 0.0).toFloat().coerceIn(0f, 1f)
     Column(modifier.fillMaxWidth().background(barColor()).navigationBarsPadding()) {
         LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+        // its own line, so a long chapter title keeps its room
+        page?.let {
+            Text(
+                it,
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(
                 locator?.title.orEmpty(),

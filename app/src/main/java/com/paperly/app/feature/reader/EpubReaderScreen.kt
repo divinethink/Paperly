@@ -113,7 +113,7 @@ private fun EpubReaderScreen(
             }
         }
         AnimatedVisibility(barsVisible, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
-            EpubBottomBar(position, minutesLeft)
+            EpubBottomBar(position, minutesLeft, state.publication)
         }
         EpubContentsPage(showContents, toc, viewModel) { showContents = false }
         EpubSettingsPage(showSettings, settingsViewModel) { showSettings = false }
