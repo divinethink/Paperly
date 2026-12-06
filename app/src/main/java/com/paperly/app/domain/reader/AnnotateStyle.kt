@@ -18,9 +18,9 @@ data class AnnotateStyle(
 fun Map<AnnotationType, AnnotateStyle>.lookFor(type: AnnotationType): AnnotateStyle =
     this[type] ?: AnnotateStyle.defaultFor(type)
 
-private const val LIGHT_ALPHA = 0.3f
-private const val MEDIUM_ALPHA = 0.45f
-private const val STRONG_ALPHA = 0.55f
+private const val LIGHT_ALPHA = 0.4f
+private const val MEDIUM_ALPHA = 0.55f
+private const val STRONG_ALPHA = 0.7f
 
 /** How strong every highlight looks in the app (one setting for all highlights; stored as a string key). */
 enum class HighlightStrength(val key: String, val alpha: Float) {
