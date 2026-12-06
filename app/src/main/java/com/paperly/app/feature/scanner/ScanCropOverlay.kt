@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -36,10 +37,11 @@ import kotlin.math.hypot
 private const val HANDLES = 8 // 0..3 corners, 4..7 edge midpoints (edge i-4 runs corner i-4 -> corner i-3)
 private const val CORNER_COUNT = 4
 private val HIT_RADIUS = 44.dp
-private val CORNER_HANDLE = 11.dp
-private val MID_HANDLE = 7.dp
-private val FRAME_STROKE = 3.dp
-private val HANDLE_STROKE = 2.dp
+private val CORNER_HANDLE = 13.dp
+private val MID_HANDLE = 9.dp
+private val FRAME_STROKE = 4.dp
+private val HANDLE_STROKE = 3.dp
+private const val SCRIM_ALPHA = 0.5f // dims what the frame leaves out
 private val LOUPE_WIDTH = 120.dp
 private val LOUPE_HEIGHT = 96.dp
 private val LOUPE_GAP = 28.dp
@@ -188,6 +190,12 @@ private fun DrawScope.drawCropFrame(
         pts.drop(1).forEach { lineTo(it.x, it.y) }
         close()
     }
+    val scrim = Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRect(Rect(f.left, f.top, f.left + f.width, f.top + f.height))
+        addPath(frame)
+    }
+    drawPath(scrim, Color.Black.copy(alpha = SCRIM_ALPHA))
     drawPath(frame, line, style = Stroke(width = FRAME_STROKE.toPx()))
     val cornerRadius = CORNER_HANDLE.toPx()
     val midRadius = MID_HANDLE.toPx()

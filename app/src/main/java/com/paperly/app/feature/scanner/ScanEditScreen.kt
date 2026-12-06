@@ -196,5 +196,5 @@ private fun ErrorDialogs(state: ScanEditUi, viewModel: ScanEditViewModel) {
     if (state.addFailed) FailedDialog(null, viewModel::dismissError)
     state.failed?.let { FailedDialog(it, viewModel::dismissError) }
     if (state.deleteBlocked) BlockedDialog(viewModel::dismissDeleteBlocked)
-    if (state.batchPending) ScanBatchDialog(state.pages.size, viewModel::applyBatch, viewModel::skipBatch)
+    if (state.batchPending) ScanBatchDialog(viewModel::applyBatch, viewModel::skipBatch)
 }

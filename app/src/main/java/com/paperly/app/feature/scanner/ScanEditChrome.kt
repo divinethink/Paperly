@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -53,10 +54,12 @@ internal fun SectionHeader(title: String, trailing: @Composable () -> Unit = {})
  * The page preview on a rounded card, with previous / next arrows on its sides (only with 2+ pages and not while
  * cropping, where the crop frame needs the whole area).
  */
+private val CropStage = Color(0xFF0E0E0E) // dark stage so the photo and the frame stand out
+
 @Composable
 internal fun ColumnScope.EditStage(state: ScanEditUi, viewModel: ScanEditViewModel) {
     val card = if (state.cropping) {
-        Modifier
+        Modifier.background(CropStage)
     } else {
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(20.dp))

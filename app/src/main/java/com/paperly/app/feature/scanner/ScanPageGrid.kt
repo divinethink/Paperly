@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -103,9 +104,9 @@ internal fun ScanPageGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(GRID_COLUMNS),
         modifier = modifier,
-        contentPadding = PaddingValues(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         items(ready.pageCount, key = { it }) { index ->
             PageCell(index, ready, stampOf(index), viewModel, taps)
@@ -135,9 +136,9 @@ private fun PageCell(
                 onClick = { taps.onTap(index) },
             ),
     ) {
-        Box(Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Box(Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             PageThumb(index, ready, viewModel, Modifier.fillMaxWidth())
-            PageNumberBadge(index + 1, Modifier.align(Alignment.BottomStart).padding(4.dp))
+            PageNumberBadge(index + 1, Modifier.align(Alignment.BottomStart).padding(6.dp))
             stamp.checked?.let { SelectBox(it, Modifier.align(Alignment.TopEnd).padding(6.dp)) }
         }
         PageCaption(stamp, title)
@@ -192,8 +193,8 @@ private fun PageNumberBadge(number: Int, modifier: Modifier = Modifier) {
         stringResource(R.string.scan_page_number, number),
         color = Color.White,
         style = MaterialTheme.typography.labelSmall,
-        modifier = modifier.background(Color.Black.copy(alpha = BADGE_ALPHA), RoundedCornerShape(4.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+        modifier = modifier.background(Color.Black.copy(alpha = BADGE_ALPHA), CircleShape)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 

@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -60,12 +59,10 @@ import com.paperly.app.core.ui.theme.readerPalette
 import com.paperly.app.domain.reader.Annotation
 import com.paperly.app.domain.reader.AnnotationType
 import com.paperly.app.domain.reader.MatchRect
-import com.paperly.app.domain.reader.ReaderTheme
 import com.paperly.app.feature.common.documentMeta
 import kotlin.math.ceil
 
 private const val RENDER_WIDTH_FACTOR = 1.5f
-private const val DARK_LUMINANCE_THRESHOLD = 0.5f
 private const val MAX_RENDER_WIDTH_PX = 2048
 internal val TOP_BAR_HEIGHT = 56.dp
 
@@ -94,13 +91,9 @@ fun ReaderScreen(onBack: () -> Unit, viewModel: ReaderViewModel = hiltViewModel(
     val scanPages: ScanPageViewModel = hiltViewModel()
     val isScan by scanPages.isScan.collectAsStateWithLifecycle()
     if (isScan) {
-        // Scanned documents: the sheets always show their true colours (the filter already made the paper white);
-        // the reading theme only colours the desk behind them: soft grey in Light/Auto-light, the theme colour else.
-        val dark = MaterialTheme.colorScheme.background.luminance() < DARK_LUMINANCE_THRESHOLD
-        val plain = theme == ReaderTheme.LIGHT || (theme == ReaderTheme.AUTO && !isSystemInDarkTheme())
-        val desk = if (plain) (if (dark) ScanDeskDark else ScanDeskLight) else palette.background
-        val onDesk = if (plain) (if (dark) Color.White else Color.Black) else palette.content
-        Surface(Modifier.fillMaxSize(), color = desk, contentColor = onDesk) {
+        // Scanned documents: a black desk behind the sheets in every reading theme (like Notebloc); the sheets keep
+        // their true colours, so the white paper of the filter stays white.
+        Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
             ReaderContent(state, viewModel, listState, null, leave)
         }
     } else {
@@ -112,8 +105,6 @@ fun ReaderScreen(onBack: () -> Unit, viewModel: ReaderViewModel = hiltViewModel(
     }
 }
 
-private val ScanDeskLight = Color(0xFFE3E4E8) // soft grey behind scanned sheets
-private val ScanDeskDark = Color(0xFF2A2B2F)
 private val PageDividerColor = Color(0x80808080) // thin grey line closing each page
 private val HighlightColor = Color(0x66FFEB3B) // translucent yellow, readable on every reader theme
 
@@ -245,7 +236,8 @@ private fun PdfOrReflow(viewModel: ReaderViewModel, state: ReaderUiState, listSt
             PdfPages(viewModel, listState, state.pageCount, state.pageAspect, look)
         }
         PdfPaceOverlay(listState, state.pageCount, look.showPace)
-        PdfPageBadge(listState, state.pageCount, look.showPace, enabled = !search.open && !look.hooks.annotate)
+        val marking = !search.open && !look.hooks.annotate
+        PdfPageBadge(listState, state.pageCount, look.showPace, enabled = marking, pill = isScan)
         if (!paged) PdfScrollHandle(listState, state.pageCount, enabled = !search.open && !look.hooks.annotate)
     }
 }

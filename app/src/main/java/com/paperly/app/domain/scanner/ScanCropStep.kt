@@ -13,5 +13,12 @@ fun cropNextAction(stepThrough: Boolean, cropping: Boolean, current: Int, pageCo
     else -> CropNext.SAVE
 }
 
-/** The one look a batch choice gives every page: black-and-white replaces the filter. */
-fun batchLook(filter: ScanFilter, blackWhite: Boolean): ScanFilter = if (blackWhite) ScanFilter.BW else filter
+/** The "Color" choice of the batch question. */
+enum class BatchColor { COLOR, GRAY, BW }
+
+/** The one look a batch choice gives every page: gray and black-and-white replace the filter. */
+fun batchLook(filter: ScanFilter, color: BatchColor): ScanFilter = when (color) {
+    BatchColor.COLOR -> filter
+    BatchColor.GRAY -> ScanFilter.GRAY
+    BatchColor.BW -> ScanFilter.BW
+}

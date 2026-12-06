@@ -243,7 +243,9 @@
     <string name="scan_edit_crop_next">Next</string>
     <string name="scan_edit_crop_save">Save</string>
     <string name="scan_batch_title">Same look for all pages</string>
-    <string name="scan_batch_body">Pick one look for all %1$d pages. You can still change any page later.</string>
+    <string name="scan_batch_border">Border adjustment</string>
+    <string name="scan_batch_filter">Filter</string>
+    <string name="scan_batch_color">Color</string>
     <string name="scan_batch_bw">Black and white</string>
     <string name="scan_batch_apply">Apply</string>
     <string name="scan_edit_reset">Reset</string>

@@ -15,8 +15,9 @@ class ScanCropStepTest {
         assertEquals(CropNext.SAVE, cropNextAction(true, true, current = 9, pageCount = 10))
     }
 
-    @Test fun batchLookIsBlackAndWhiteOrTheChosenFilter() {
-        assertEquals(ScanFilter.BW, batchLook(ScanFilter.DOCS, blackWhite = true))
-        assertEquals(ScanFilter.DOCS, batchLook(ScanFilter.DOCS, blackWhite = false))
+    @Test fun batchLookFollowsTheColorChoice() {
+        assertEquals(ScanFilter.BW, batchLook(ScanFilter.DOCS, BatchColor.BW))
+        assertEquals(ScanFilter.GRAY, batchLook(ScanFilter.DOCS, BatchColor.GRAY))
+        assertEquals(ScanFilter.DOCS, batchLook(ScanFilter.DOCS, BatchColor.COLOR))
     }
 }

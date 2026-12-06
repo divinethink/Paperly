@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.paperly.app.data.scanner.ScanPageRenderer
+import com.paperly.app.domain.scanner.BatchColor
 import com.paperly.app.domain.scanner.CropNext
 import com.paperly.app.domain.scanner.SCAN_FILTER_CHOICES
 import com.paperly.app.domain.scanner.ScanEditPage
@@ -198,10 +199,14 @@ class ScanEditViewModel @Inject constructor(
         if (state.cropping) refreshPreview() // leaving the crop view: show the flattened result
     }
 
-    /** Batch question answered: every page of the fresh scan gets one look (nothing is written until Save). */
-    fun applyBatch(filter: ScanFilter, blackWhite: Boolean) {
-        val look = batchLook(filter, blackWhite)
+    /**
+     * Batch question answered: every page of the fresh scan gets one look. [border] off = no crop step, the whole
+     * pictures are saved right away; on = the crop step follows page by page.
+     */
+    fun applyBatch(filter: ScanFilter, color: BatchColor, border: Boolean) {
+        val look = batchLook(filter, color)
         _state.update { it.copy(pages = it.pages.withFilterAll(look), batchPending = false, dirty = true) }
+        if (!border) save()
     }
 
     /** Batch question cancelled: the pages keep their default look. */
@@ -319,6 +324,7 @@ class ScanEditViewModel @Inject constructor(
             val source = file?.let { decodeOrNull(it) }
             sourceBitmap = source
             _state.update { it.copy(source = source?.asImageBitmap(), loading = false) }
+            // Walking through the crops of a fresh scan: the filtered preview is not shown, so it is not rendered.
             // Walking through the crops of a fresh scan: the filtered preview is not shown, so it is not rendered.
             if (!(_state.value.stepThrough && _state.value.cropping)) renderInto(_state)
         }

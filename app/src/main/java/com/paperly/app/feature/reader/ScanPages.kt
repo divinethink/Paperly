@@ -60,8 +60,8 @@ private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val RENDER_WIDTH_FACTOR = 1.5f
 private const val MAX_RENDER_WIDTH_PX = 2048
 private val BOTTOM_BAR_ROOM = 56.dp // the scan bottom bar floats over the page area
-private val SHEET_MARGIN = 8.dp // air around the white sheet so its shadow shows
-private val SHEET_SHADOW = 3.dp
+private val SHEET_MARGIN = 0.dp // the sheet runs edge to edge on the black desk
+private val SHEET_SHADOW = 0.dp
 
 /**
  * Scanned documents in view mode: one page per screen, swipe left / right (like Notebloc). It uses the Reader's own
