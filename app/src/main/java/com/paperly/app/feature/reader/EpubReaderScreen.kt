@@ -33,6 +33,7 @@ import com.paperly.app.R
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
+import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
@@ -184,7 +185,7 @@ private fun EpubNavigatorHost(
             configuration = configuration,
         )
     }
-    EpubDecorationEffect(hooks.annotations)
+    EpubDecorationEffect(hooks.annotations, prefs.theme == Theme.DARK)
     // Position updates -> ViewModel (debounced save + bookmark state).
     LaunchedEffect(publication) {
         EpubFragmentHost.awaitNavigator(activity).currentLocator.collect { onLocator(it) }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +37,20 @@ private const val POLL_MS = 150L
 private const val HALF = 0.5f
 private const val SETTLE_POLLS = 4 // the bar shows once the selection has not moved for this many polls
 private const val SPOT_TOL_PX = 2f
+private val SafeTop = 104.dp // the top bar (and the Annotate strip) may be showing over the book: popups stay below it
+private val SafeBottom = 64.dp
+private val SafeSide = 12.dp
+
+/** How close a popup may get to the edges of the book view, in px (the bars can lie over the book's top and bottom). */
+internal data class EpubSafeArea(val top: Int = 0, val bottom: Int = 0, val side: Int = 0)
+
+@Composable
+internal fun rememberSafeArea(): EpubSafeArea {
+    val density = LocalDensity.current
+    return remember(density) {
+        with(density) { EpubSafeArea(SafeTop.roundToPx(), SafeBottom.roundToPx(), SafeSide.roundToPx()) }
+    }
+}
 
 /** Where a selection or a tapped mark sits, in the pixels of the navigator view. */
 data class EpubAnchor(val left: Float, val top: Float, val right: Float, val bottom: Float)
@@ -90,6 +105,7 @@ internal fun EpubSelectionPopup(tracker: EpubSelectionTracker, annotations: Epub
         scope.launch { EpubFragmentHost.navigator(activity)?.clearSelection() }
     }
     val gap = with(LocalDensity.current) { MenuGap.toPx() }
+    val safe = rememberSafeArea()
     val actions = SelectionActions(
         onColor = { type, color -> annotations.setStyle(tools.lookFor(type).copy(color = color)) },
         onStroke = { type, stroke -> annotations.setStyle(tools.lookFor(type).copy(stroke = stroke)) },
@@ -97,7 +113,7 @@ internal fun EpubSelectionPopup(tracker: EpubSelectionTracker, annotations: Epub
         onCopy = { finish { copyText(activity, sel.text) } },
     )
     val looks = ToolLooks(toolInUse(current), tools)
-    SelectionToolbar(looks, null, actions) { bar, area -> epubPlacement(sel.anchor, bar, area, gap) }
+    SelectionToolbar(looks, null, actions) { bar, area -> epubPlacement(sel.anchor, bar, area, gap, safe) }
 }
 
 /** True when two selection rects are the same place (within [tol] px); two nulls count as the same. */
@@ -113,13 +129,15 @@ internal fun PopupBox(anchor: EpubAnchor?, modifier: Modifier, content: @Composa
     var box by remember { mutableStateOf(IntSize.Zero) }
     var menu by remember { mutableStateOf(IntSize.Zero) }
     val gap = with(LocalDensity.current) { MenuGap.toPx() }
+    val safe = rememberSafeArea()
     Box(Modifier.fillMaxSize().onSizeChanged { box = it }) {
         Surface(
             modifier = modifier
                 .onSizeChanged { menu = it }
-                .offset { epubPopupOrigin(anchor, menu, box, gap) },
+                .offset { epubPopupOrigin(anchor, menu, box, gap, safe) },
             shape = PanelShape,
-            tonalElevation = MenuElevation,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 0.dp,
             shadowElevation = MenuElevation,
             content = content,
         )
@@ -127,26 +145,43 @@ internal fun PopupBox(anchor: EpubAnchor?, modifier: Modifier, content: @Composa
 }
 
 /** [epubPopupOrigin] plus the side the bar ended up on (its colour panel opens on the other side). */
-internal fun epubPlacement(anchor: EpubAnchor?, menu: IntSize, box: IntSize, gap: Float): BarPlacement {
+internal fun epubPlacement(
+    anchor: EpubAnchor?,
+    menu: IntSize,
+    box: IntSize,
+    gap: Float,
+    safe: EpubSafeArea = EpubSafeArea(),
+): BarPlacement {
+    val limit = box.height - safe.bottom
     val up = anchor?.let { it.top - menu.height - gap }
     val down = anchor?.let { it.bottom + gap }
-    val above = up != null && up >= 0f
-    val other = (if (above) down else up)?.takeIf { it >= 0f && it <= box.height - menu.height }?.toInt()
-    return BarPlacement(epubPopupOrigin(anchor, menu, box, gap), above, 0, box.height, other)
+    val above = up != null && up >= safe.top
+    val other = (if (above) down else up)?.takeIf { it >= safe.top && it <= limit - menu.height }?.toInt()
+    return BarPlacement(epubPopupOrigin(anchor, menu, box, gap, safe), above, safe.top, limit, other)
 }
 
 /**
- * Top-left of the popup: centred on [anchor], [gap] above its top; below its bottom when the top would leave the box;
- * no anchor = top centre. Always inside the box.
+ * Top-left of the popup: centred on [anchor], [gap] above its top; below its bottom when the top would leave the safe
+ * area; no anchor = top centre. Always inside the box, [EpubSafeArea.side] from the left and right edges and clear of
+ * the bars at the top and bottom, and off the marked text whenever either side has room.
  */
-internal fun epubPopupOrigin(anchor: EpubAnchor?, menu: IntSize, box: IntSize, gap: Float): IntOffset {
-    val maxX = (box.width - menu.width).coerceAtLeast(0)
-    val maxY = (box.height - menu.height).coerceAtLeast(0)
-    if (anchor == null) return IntOffset(maxX / 2, 0)
-    val x = ((anchor.left + anchor.right) * HALF - menu.width * HALF).toInt().coerceIn(0, maxX)
+internal fun epubPopupOrigin(
+    anchor: EpubAnchor?,
+    menu: IntSize,
+    box: IntSize,
+    gap: Float,
+    safe: EpubSafeArea = EpubSafeArea(),
+): IntOffset {
+    val minX = safe.side
+    val maxX = (box.width - menu.width - safe.side).coerceAtLeast(minX)
+    val limit = box.height - safe.bottom
+    val maxY = (limit - menu.height).coerceAtLeast(safe.top)
+    if (anchor == null) return IntOffset(((minX + maxX) * HALF).toInt(), safe.top)
+    val x = ((anchor.left + anchor.right) * HALF - menu.width * HALF).toInt().coerceIn(minX, maxX)
     val above = anchor.top - menu.height - gap
-    val y = (if (above >= 0f) above else anchor.bottom + gap).toInt().coerceIn(0, maxY)
-    return IntOffset(x, y)
+    val below = anchor.bottom + gap
+    val y = if (above >= safe.top) above else below
+    return IntOffset(x, y.toInt().coerceIn(safe.top, maxY))
 }
 
 private suspend fun readSelection(activity: FragmentActivity): EpubPicked? {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -39,6 +40,7 @@ import com.paperly.app.domain.reader.AnnotationColor
 import com.paperly.app.domain.reader.AnnotationStroke
 import com.paperly.app.domain.reader.AnnotationType
 import com.paperly.app.domain.reader.HighlightStrength
+import kotlin.math.roundToInt
 
 private val MarkButton = 42.dp
 private val CompactMark = 32.dp // four mark icons (PDF, with Box) plus dot, Note, Copy must fit a narrow phone
@@ -47,6 +49,10 @@ private val StrokeCell = 64.dp
 private val StrokePreview = 36.dp
 private const val PREVIEW_SCALE = 1.6f // the 0.8 dp thin line would be nearly invisible at true size
 private val ChipSize = 32.dp
+private val StrengthCell = 72.dp
+private val SampleHeight = 28.dp
+private val StrengthShape = RoundedCornerShape(14.dp)
+private const val PERCENT = 100
 private const val RING_ALPHA = 0.25f // outline of the colours that are not chosen
 private const val LIGHT_COLOR = 0.5f // above this luminance the tick is drawn dark
 private val MarkGlyph = 24.dp
@@ -134,7 +140,10 @@ internal fun ColorDot(color: AnnotationColor, open: Boolean, onClick: () -> Unit
     }
 }
 
-/** Light / Medium / Strong for all highlights: each button previews the fill in the [color] it will get. */
+/**
+ * Light / Medium / Strong for all highlights. Each chip shows a real sample (the letter "A" on the fill, in the [color]
+ * it will get) and its percentage, so the three steps can be told apart at a glance.
+ */
 @Composable
 internal fun StrengthRow(
     selected: HighlightStrength,
@@ -146,20 +155,36 @@ internal fun StrengthRow(
         HighlightStrength.entries.forEach { option ->
             val label = stringResource(strengthLabel(option))
             val on = option == selected
-            val background = if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+            val edge = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
             Column(
                 Modifier
                     .heightIn(min = 48.dp)
-                    .widthIn(min = StrokeCell)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(background)
+                    .widthIn(min = StrengthCell)
+                    .clip(StrengthShape)
+                    .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                    .border(if (on) 2.dp else 1.dp, edge, StrengthShape)
                     .clickable(onClickLabel = label, role = Role.Button) { onPick(option) }
-                    .semantics { contentDescription = label },
+                    .semantics { contentDescription = label }
+                    .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Box(Modifier.width(StrokePreview).height(12.dp).background(color.argb().copy(alpha = option.alpha)))
-                Text(label, style = MaterialTheme.typography.labelSmall)
+                Box(
+                    Modifier
+                        .width(StrokePreview)
+                        .height(SampleHeight)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(color.argb().copy(alpha = option.alpha)),
+                    Alignment.Center,
+                ) {
+                    Text(
+                        "A",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text("${(option.alpha * PERCENT).roundToInt()}%", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

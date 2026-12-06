@@ -31,4 +31,17 @@ class EpubPopupOriginTest {
     fun withoutAnAnchorItGoesTopCentre() {
         assertEquals(IntOffset(150, 0), epubPopupOrigin(null, menu, box, 36f))
     }
+
+    @Test
+    fun staysClearOfTheTopBarWhenItIsShowing() {
+        val safe = EpubSafeArea(top = 104, bottom = 64, side = 12)
+        val at = epubPopupOrigin(EpubAnchor(150f, 100f, 250f, 120f), menu, box, 36f, safe)
+        assertEquals(IntOffset(150, 156), at)
+    }
+
+    @Test
+    fun keepsASideMarginFromTheEdge() {
+        val at = epubPopupOrigin(EpubAnchor(0f, 300f, 20f, 320f), menu, box, 36f, EpubSafeArea(side = 12))
+        assertEquals(IntOffset(12, 224), at)
+    }
 }

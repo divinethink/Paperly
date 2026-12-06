@@ -25,12 +25,13 @@ import androidx.compose.ui.unit.dp
 import com.paperly.app.R
 import com.paperly.app.domain.reader.AnnotationColor
 
-private val AmberColor = Color(0xFFFFB300)
-private val RedColor = Color(0xFFD32F2F)
-private val GreenColor = Color(0xFF388E3C)
-private val BlueColor = Color(0xFF1E88E5)
-private val PurpleColor = Color(0xFF8E24AA)
-private val BlackColor = Color(0xFF212121)
+// vivid marker colours: a highlight is a tint over the page, so a dull base turns muddy on sepia paper
+private val AmberColor = Color(0xFFFFC21A)
+private val RedColor = Color(0xFFF2493C)
+private val GreenColor = Color(0xFF2EBD6B)
+private val BlueColor = Color(0xFF3D8BFF)
+private val PurpleColor = Color(0xFFA855F7)
+private val BlackColor = Color(0xFF2B2B2B)
 private const val SWATCHES_PER_ROW = 3
 
 internal fun AnnotationColor.argb(): Color = when (this) {

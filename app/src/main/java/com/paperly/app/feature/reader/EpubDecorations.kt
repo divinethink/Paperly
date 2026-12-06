@@ -20,14 +20,15 @@ import org.readium.r2.shared.publication.Locator
 private const val ANNOTATION_GROUP = "annotations"
 
 /** Every mark is drawn with [EpubLineStyle]; a mark over several blocks gives one decoration per block. */
-internal fun EpubAnnotation.toDecorations(highlightAlpha: Float): List<Decoration> {
+internal fun EpubAnnotation.toDecorations(highlightAlpha: Float, darkPage: Boolean): List<Decoration> {
     val locator = decodeLocator(locatorJson) ?: return emptyList()
     val shade = (if (type == AnnotationType.NOTE) AnnotationColor.BLUE else color ?: AnnotationColor.defaultFor(type))
         .argb()
     val tint = shade.toArgb()
+    val glow = if (darkPage) EpubLineKind.HIGHLIGHT_PLAIN else EpubLineKind.HIGHLIGHT
     val style = when (type) {
         AnnotationType.HIGHLIGHT, AnnotationType.NOTE ->
-            EpubLineStyle(EpubLineKind.HIGHLIGHT, shade.copy(alpha = highlightAlpha).toArgb(), 0f)
+            EpubLineStyle(glow, shade.copy(alpha = highlightAlpha).toArgb(), 0f)
         AnnotationType.UNDERLINE, AnnotationType.BOX -> EpubLineStyle(EpubLineKind.UNDERLINE, tint, weightDp())
         AnnotationType.SQUIGGLY -> EpubLineStyle(EpubLineKind.SQUIGGLY, tint, weightDp())
         AnnotationType.STRIKETHROUGH -> EpubLineStyle(EpubLineKind.STRIKETHROUGH, tint, weightDp())
@@ -50,13 +51,13 @@ private fun EpubAnnotation.weightDp(): Float = (stroke ?: AnnotationStroke.MEDIU
 /** Draws saved annotations in the book and opens the tap popup when one is tapped. */
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
-internal fun EpubDecorationEffect(annotations: EpubAnnotationController) {
+internal fun EpubDecorationEffect(annotations: EpubAnnotationController, darkPage: Boolean) {
     val activity = LocalContext.current as FragmentActivity
     val items by annotations.items.collectAsStateWithLifecycle()
     val alpha = HighlightLook.strength.alpha
-    LaunchedEffect(items, alpha) {
+    LaunchedEffect(items, alpha, darkPage) {
         EpubFragmentHost.awaitNavigator(activity)
-            .applyDecorations(items.flatMap { it.toDecorations(alpha) }, ANNOTATION_GROUP)
+            .applyDecorations(items.flatMap { it.toDecorations(alpha, darkPage) }, ANNOTATION_GROUP)
     }
     LaunchedEffect(annotations) {
         val navigator = EpubFragmentHost.awaitNavigator(activity)
