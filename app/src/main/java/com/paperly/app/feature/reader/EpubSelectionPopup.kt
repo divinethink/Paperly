@@ -1,5 +1,6 @@
 package com.paperly.app.feature.reader
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -139,6 +140,7 @@ internal fun PopupBox(anchor: EpubAnchor?, modifier: Modifier, content: @Composa
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 0.dp,
             shadowElevation = MenuElevation,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             content = content,
         )
     }

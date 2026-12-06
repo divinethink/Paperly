@@ -9,12 +9,13 @@ internal data class TextPart(val before: String, val text: String, val after: St
 /**
  * A mark that runs over several blocks (bullets, table cells) is drawn block by block: handed over in one piece,
  * a block lying wholly inside it gets a single long line under the whole block instead of one per text line.
- * Text without a line break comes back as one part.
+ * Cells of one table row come out of the browser's selection separated by a tab, rows and blocks by a line break:
+ * both split. Text without either comes back as one part.
  */
 internal fun textParts(before: String, text: String, after: String): List<TextPart> {
     val parts = mutableListOf<TextPart>()
     var from = 0
-    text.split('\n').forEach { line ->
+    text.split('\n', '\t').forEach { line ->
         val piece = line.trim()
         if (piece.isNotEmpty()) {
             val start = text.indexOf(piece, from)

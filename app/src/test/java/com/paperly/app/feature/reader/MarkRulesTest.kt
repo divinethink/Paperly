@@ -27,6 +27,19 @@ class MarkRulesTest {
     }
 
     @Test
+    fun tableCellsOfOneRowAreSplitByTheTab() {
+        val parts = textParts("", "one two\tthree\tfour\nfive", "")
+        assertEquals(listOf("one two", "three", "four", "five"), parts.map { it.text })
+    }
+
+    @Test
+    fun theLevelChipStepsRoundAndWraps() {
+        val all = listOf("a", "b", "c")
+        assertEquals("b", nextOf("a", all))
+        assertEquals("a", nextOf("c", all))
+    }
+
+    @Test
     fun textInOneBlockStaysWhole() {
         assertEquals(1, textParts("", "just one line", "").size)
         assertEquals("id", markIdOf(partId("id", 2)))

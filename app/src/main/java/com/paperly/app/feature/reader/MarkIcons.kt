@@ -234,7 +234,7 @@ private fun StrokeButton(stroke: AnnotationStroke, tint: Color, selected: Boolea
     }
 }
 
-private fun strokeLabel(stroke: AnnotationStroke): Int = when (stroke) {
+internal fun strokeLabel(stroke: AnnotationStroke): Int = when (stroke) {
     AnnotationStroke.THIN -> R.string.reader_annotation_stroke_thin
     AnnotationStroke.MEDIUM -> R.string.reader_annotation_stroke_medium
     AnnotationStroke.THICK -> R.string.reader_annotation_stroke_thick

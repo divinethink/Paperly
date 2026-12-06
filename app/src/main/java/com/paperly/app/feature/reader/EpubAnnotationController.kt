@@ -57,6 +57,11 @@ class EpubAnnotationController(
     private val _tapped = MutableStateFlow<EpubTap?>(null)
     val tapped: StateFlow<EpubTap?> = _tapped.asStateFlow()
 
+    private val _deleted = MutableStateFlow<EpubAnnotation?>(null)
+
+    /** The mark deleted last, kept for a few seconds so the Undo bar can bring it back. */
+    val deleted: StateFlow<EpubAnnotation?> = _deleted.asStateFlow()
+
     private val _mode = MutableStateFlow(false)
     val mode: StateFlow<Boolean> = _mode.asStateFlow()
 
@@ -126,6 +131,7 @@ class EpubAnnotationController(
 
     fun delete(id: String) {
         changed = true
+        _deleted.value = items.value.firstOrNull { it.id == id }
         scope.launch { repository.delete(id) }
     }
 

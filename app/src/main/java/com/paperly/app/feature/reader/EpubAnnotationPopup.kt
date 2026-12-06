@@ -2,21 +2,35 @@ package com.paperly.app.feature.reader
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,16 +50,36 @@ import com.paperly.app.domain.reader.AnnotationContent
 import com.paperly.app.domain.reader.AnnotationStroke
 import com.paperly.app.domain.reader.AnnotationType
 import com.paperly.app.domain.reader.EpubAnnotation
+import com.paperly.app.domain.reader.HighlightStrength
 import com.paperly.app.domain.reader.lookFor
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
-private val PopupWidth = 300.dp
-private val DividerSide = 16.dp
-private val IconCell = 48.dp
-private val IconGlyph = 24.dp
+private val PopupWidth = 308.dp
+private val PopupSide = 6.dp
+private val PopupVertical = 4.dp
+private val ActionCell = 40.dp
+private val ActionGlyph = 22.dp
+private val ChipShape = RoundedCornerShape(12.dp)
+private val ChipMinWidth = 56.dp
+private val ChipHeight = 40.dp
+private val SegmentShape = RoundedCornerShape(12.dp)
+private val RowGap = 8.dp
+private val ActionDividerHeight = 20.dp
+private val UndoBottom = 72.dp
+private const val PERCENT = 100
+private const val UNDO_MS = 5_000L
+
+/** The next entry of [all] after [current], wrapping round: what a tap on the strength/thickness chip does. */
+internal fun <T> nextOf(current: T, all: List<T>): T = all[(all.indexOf(current) + 1) % all.size]
+
+/** Changes one mark: new type, colour and (for lines) thickness. */
+private typealias MarkChange = (AnnotationType, AnnotationColor, AnnotationStroke?) -> Unit
 
 /**
- * Tap on a saved mark: colours and Highlight/Underline (not for notes) change it at once; Edit opens the full dialog,
- * Delete removes it, Cancel (or a tap elsewhere) closes the popup. Same box as the navigator.
+ * Tap on a saved mark: two rows. Row one = the six colours; row two = Highlight/Underline/Squiggly, one chip that
+ * steps through the strength (highlight) or thickness (line), then Edit and Delete. Everything but Edit/Delete changes
+ * the mark at once and the popup stays open; a tap elsewhere closes it. Same box as the navigator.
  */
 @Composable
 internal fun EpubAnnotationPopup(annotations: EpubAnnotationController) {
@@ -59,45 +93,87 @@ internal fun EpubAnnotationPopup(annotations: EpubAnnotationController) {
 @Composable
 private fun TappedMenu(item: EpubAnnotation, annotations: EpubAnnotationController) {
     val tools by annotations.tools.collectAsStateWithLifecycle()
-
-    // the popup stays open, so colour, type and thickness can be changed one after another
-    fun change(type: AnnotationType, color: AnnotationColor, stroke: AnnotationStroke?) {
+    val isNote = item.type == AnnotationType.NOTE
+    val current = item.color ?: AnnotationColor.defaultFor(item.type)
+    val change: MarkChange = { type, color, stroke ->
         annotations.save(EpubAnnotationEditor(null, item), AnnotationContent(type, color, item.noteText, stroke))
         annotations.setStyle(AnnotateStyle(type, color, stroke ?: tools.lookFor(type).stroke))
     }
-    Column(Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-        if (item.type != AnnotationType.NOTE) {
-            val current = item.color ?: AnnotationColor.defaultFor(item.type)
-            ColorRow(current, Modifier.fillMaxWidth()) { change(item.type, it, item.stroke) }
-            val colorOf = { type: AnnotationType -> if (type == item.type) current else tools.lookFor(type).color }
-            MarkIconRow(item.type, colorOf, Modifier.fillMaxWidth()) {
-                if (it != item.type) change(it, tools.lookFor(it).color, tools.lookFor(it).stroke)
+    Column(Modifier.padding(horizontal = PopupSide, vertical = PopupVertical)) {
+        if (!isNote) ColorRow(current, Modifier.fillMaxWidth()) { change(item.type, it, item.stroke) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (!isNote) {
+                TypeSegment(item, current, tools, change)
+                Spacer(Modifier.width(RowGap))
+                LevelChip(item, current, change)
             }
-            if (AnnotationStroke.appliesTo(item.type)) {
-                StrokeRow(item.stroke ?: AnnotationStroke.MEDIUM, current, Modifier.fillMaxWidth()) {
-                    change(item.type, current, it)
-                }
-            } else {
-                val strength: HighlightStrengthViewModel = hiltViewModel()
-                StrengthRow(HighlightLook.strength, current, Modifier.fillMaxWidth(), strength::set)
-            }
-        }
-        HorizontalDivider(Modifier.padding(horizontal = DividerSide), color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Spacer(Modifier.weight(1f))
             MenuIcon(R.drawable.ic_mark_note, R.string.reader_annotation_edit) {
                 annotations.startEdit(item.id)
                 annotations.dismissTap()
             }
+            Box(Modifier.width(1.dp).height(ActionDividerHeight).background(MaterialTheme.colorScheme.outlineVariant))
             MenuIcon(R.drawable.ic_mark_delete, R.string.reader_annotation_delete, MaterialTheme.colorScheme.error) {
                 annotations.delete(item.id)
                 annotations.dismissTap()
             }
-            MenuIcon(R.drawable.ic_mark_close, R.string.action_cancel) { annotations.dismissTap() }
         }
     }
 }
 
-/** Icon-only button of the popup's last row; [label] is its spoken name (no visible text). */
+/** Highlight / Underline / Squiggly in one rounded box; the picked mark's own type is filled. */
+@Composable
+private fun TypeSegment(
+    item: EpubAnnotation,
+    current: AnnotationColor,
+    tools: Map<AnnotationType, AnnotateStyle>,
+    change: MarkChange,
+) {
+    val colorOf = { type: AnnotationType -> if (type == item.type) current else tools.lookFor(type).color }
+    Box(Modifier.clip(SegmentShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        MarkIconRow(item.type, colorOf) {
+            if (it != item.type) change(it, tools.lookFor(it).color, tools.lookFor(it).stroke)
+        }
+    }
+}
+
+/**
+ * One chip, one tap = the next step: a highlight shows its strength (30 / 45 / 55 %, the same for every highlight),
+ * a line shows its thickness (Thin / Medium / Thick).
+ */
+@Composable
+private fun LevelChip(item: EpubAnnotation, color: AnnotationColor, change: MarkChange) {
+    val strength: HighlightStrengthViewModel = hiltViewModel()
+    val line = AnnotationStroke.appliesTo(item.type)
+    val stroke = item.stroke ?: AnnotationStroke.MEDIUM
+    val label = if (line) {
+        stringResource(strokeLabel(stroke))
+    } else {
+        "${(HighlightLook.strength.alpha * PERCENT).roundToInt()}%"
+    }
+    val step: () -> Unit = {
+        if (line) {
+            change(item.type, color, nextOf(stroke, AnnotationStroke.entries))
+        } else {
+            strength.set(nextOf(HighlightLook.strength, HighlightStrength.entries))
+        }
+    }
+    Box(
+        Modifier
+            .heightIn(min = ChipHeight)
+            .widthIn(min = ChipMinWidth)
+            .clip(ChipShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, ChipShape)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = step)
+            .semantics { contentDescription = label }
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Icon-only button of the popup's second row; [label] is its spoken name (no visible text). */
 @Composable
 private fun MenuIcon(
     @DrawableRes icon: Int,
@@ -106,15 +182,64 @@ private fun MenuIcon(
     onClick: () -> Unit,
 ) {
     val text = stringResource(label)
-    val color = if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else tint
+    val color = if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSurface else tint
     Box(
         Modifier
-            .size(IconCell)
+            .size(ActionCell)
             .clip(CircleShape)
             .clickable(onClickLabel = text, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = text },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconGlyph), tint = color)
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ActionGlyph), tint = color)
+    }
+}
+
+/** "Annotation deleted · Undo" bar near the bottom for a few seconds after a mark is deleted. */
+@Composable
+internal fun EpubUndoDelete(annotations: EpubAnnotationController) {
+    val deleted by annotations.deleted.collectAsStateWithLifecycle()
+    val mark = deleted ?: return
+    var gone by remember(mark.id) { mutableStateOf(false) }
+    LaunchedEffect(mark.id) {
+        delay(UNDO_MS)
+        gone = true
+    }
+    if (gone) return
+    UndoBar {
+        // the mark comes back in the same place with the same look and note (it gets a new id)
+        val color = mark.color ?: AnnotationColor.defaultFor(mark.type)
+        val content = AnnotationContent(mark.type, color, mark.noteText, mark.stroke)
+        annotations.save(EpubAnnotationEditor(mark.locatorJson, null), content)
+        gone = true
+    }
+}
+
+@Composable
+private fun UndoBar(onUndo: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(bottom = UndoBottom), contentAlignment = Alignment.BottomCenter) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            shadowElevation = 6.dp,
+        ) {
+            Row(
+                Modifier.padding(start = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.reader_annotation_deleted),
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(onClick = onUndo) {
+                    Text(
+                        stringResource(R.string.reader_annotation_undo),
+                        color = MaterialTheme.colorScheme.inversePrimary,
+                    )
+                }
+            }
+        }
     }
 }

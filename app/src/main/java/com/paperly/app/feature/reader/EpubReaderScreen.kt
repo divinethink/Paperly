@@ -138,6 +138,7 @@ private fun EpubBookView(
         EpubNavigatorHost(publication, prefs, state.initialLocator, viewModel::onLocator, hooks)
         EpubSelectionPopup(selection, viewModel.annotations)
         EpubAnnotationPopup(viewModel.annotations)
+        EpubUndoDelete(viewModel.annotations)
     }
 }
 
