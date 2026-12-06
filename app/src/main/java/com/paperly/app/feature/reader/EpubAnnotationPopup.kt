@@ -74,7 +74,7 @@ private const val UNDO_MS = 5_000L
 internal fun <T> nextOf(current: T, all: List<T>): T = all[(all.indexOf(current) + 1) % all.size]
 
 /** Changes one mark: new type, colour and (for lines) thickness. */
-private typealias MarkChange = (AnnotationType, AnnotationColor, AnnotationStroke?) -> Unit
+private typealias PopupStyleChange = (AnnotationType, AnnotationColor, AnnotationStroke?) -> Unit
 
 /**
  * Tap on a saved mark: two rows. Row one = the six colours; row two = Highlight/Underline/Squiggly, one chip that
@@ -95,7 +95,7 @@ private fun TappedMenu(item: EpubAnnotation, annotations: EpubAnnotationControll
     val tools by annotations.tools.collectAsStateWithLifecycle()
     val isNote = item.type == AnnotationType.NOTE
     val current = item.color ?: AnnotationColor.defaultFor(item.type)
-    val change: MarkChange = { type, color, stroke ->
+    val change: PopupStyleChange = { type, color, stroke ->
         annotations.save(EpubAnnotationEditor(null, item), AnnotationContent(type, color, item.noteText, stroke))
         annotations.setStyle(AnnotateStyle(type, color, stroke ?: tools.lookFor(type).stroke))
     }
@@ -127,7 +127,7 @@ private fun TypeSegment(
     item: EpubAnnotation,
     current: AnnotationColor,
     tools: Map<AnnotationType, AnnotateStyle>,
-    change: MarkChange,
+    change: PopupStyleChange,
 ) {
     val colorOf = { type: AnnotationType -> if (type == item.type) current else tools.lookFor(type).color }
     Box(Modifier.clip(SegmentShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
@@ -142,7 +142,7 @@ private fun TypeSegment(
  * a line shows its thickness (Thin / Medium / Thick).
  */
 @Composable
-private fun LevelChip(item: EpubAnnotation, color: AnnotationColor, change: MarkChange) {
+private fun LevelChip(item: EpubAnnotation, color: AnnotationColor, change: PopupStyleChange) {
     val strength: HighlightStrengthViewModel = hiltViewModel()
     val line = AnnotationStroke.appliesTo(item.type)
     val stroke = item.stroke ?: AnnotationStroke.MEDIUM
