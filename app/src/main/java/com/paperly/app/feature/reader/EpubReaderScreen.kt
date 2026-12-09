@@ -149,6 +149,9 @@ private fun PopupDismissEffects(annotations: EpubAnnotationController, page: Any
     LaunchedEffect(page) { annotations.dismissTap() }
 }
 
+/** The preferences the book was last given (starts with the ones it was opened with). */
+private class AppliedPrefs(var value: EpubPreferences)
+
 /** What the navigator host reports to / gets from the screen (kept as one object: parameter limit). */
 internal class EpubHostHooks(
     val annotations: EpubAnnotationController,
@@ -191,9 +194,14 @@ private fun EpubNavigatorHost(
     LaunchedEffect(publication) {
         EpubFragmentHost.awaitNavigator(activity).currentLocator.collect { onLocator(it) }
     }
-    // Later changes (settings dialog, theme) are pushed to the live navigator.
+    // Later changes (settings dialog, theme) are pushed to the live navigator, and only real changes: the book
+    // already has the first preferences, and a push that changes nothing must never move the page.
+    val applied = remember(publication) { AppliedPrefs(prefs) }
     LaunchedEffect(prefs) {
-        EpubFragmentHost.navigator(activity)?.submitKeepingPosition(prefs)
+        if (prefs == applied.value) return@LaunchedEffect
+        val navigator = EpubFragmentHost.navigator(activity) ?: return@LaunchedEffect
+        applied.value = prefs
+        navigator.submitKeepingPosition(prefs)
     }
     AndroidView(
         modifier = Modifier.fillMaxSize(),

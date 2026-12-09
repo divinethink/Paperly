@@ -7,6 +7,7 @@ import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.shared.ExperimentalReadiumApi
 
 private const val SETTLE_MS = 400L // time the book needs to re-lay out after a typography change
+private const val STILL_MS = 150L // a second look: if the position still moves, the reader is scrolling by hand
 private const val DRIFT = 0.02 // 2% of a chapter
 
 /** True when the reading point moved noticeably inside the chapter (null = unknown, not counted as moved). */
@@ -23,6 +24,9 @@ internal suspend fun EpubNavigatorFragment.submitKeepingPosition(prefs: EpubPref
     submitPreferences(prefs)
     delay(SETTLE_MS)
     val after = currentLocator.value
+    delay(STILL_MS)
+    // Still moving = the reader is scrolling or turning pages by hand: never pull the page back to a stale spot.
+    if (currentLocator.value != after) return
     val moved = before.href != after.href ||
         progressionDrifted(before.locations.progression, after.locations.progression)
     if (moved) go(before, animated = false)
