@@ -38,9 +38,9 @@ import androidx.fragment.app.FragmentActivity
 import com.paperly.app.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
-import org.readium.r2.navigator.input.DirectionalNavigationAdapter
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
+import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
