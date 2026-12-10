@@ -124,20 +124,28 @@ class PhoneFolderStore @Inject constructor(
     private fun query(tree: Uri, kind: RecentKind, dirId: String?): Pair<List<PhoneFile>, List<PhoneDir>>? {
         val parent = dirId ?: DocumentsContract.getTreeDocumentId(tree)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
-        return context.contentResolver.query(children, COLUMNS, null, null, null)?.use { c ->
-            val files = mutableListOf<PhoneFile>()
-            val dirs = mutableListOf<PhoneDir>()
-            while (c.moveToNext()) {
-                val mime = c.getString(c.getColumnIndexOrThrow(DOC_MIME))
-                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    val id = c.getString(c.getColumnIndexOrThrow(DOC_ID))
-                    dirs.add(PhoneDir(id, c.getString(c.getColumnIndexOrThrow(DOC_NAME)).orEmpty()))
-                } else {
-                    rowOf(c, tree, kind)?.let { files.add(it) }
-                }
-            }
-            files to dirs
+        val files = mutableListOf<PhoneFile>()
+        val dirs = mutableListOf<PhoneDir>()
+        val read = context.contentResolver.query(children, COLUMNS, null, null, null)?.use { c ->
+            while (c.moveToNext()) addRow(c, tree, kind, files, dirs)
         }
+        return if (read == null) null else files to dirs
+    }
+
+    private fun addRow(
+        c: Cursor,
+        tree: Uri,
+        kind: RecentKind,
+        files: MutableList<PhoneFile>,
+        dirs: MutableList<PhoneDir>,
+    ) {
+        val mime = c.getString(c.getColumnIndexOrThrow(DOC_MIME))
+        if (mime != DocumentsContract.Document.MIME_TYPE_DIR) {
+            rowOf(c, tree, kind)?.let { files.add(it) }
+            return
+        }
+        val id = c.getString(c.getColumnIndexOrThrow(DOC_ID))
+        dirs.add(PhoneDir(id, c.getString(c.getColumnIndexOrThrow(DOC_NAME)).orEmpty()))
     }
 
     /** One folder entry as a [PhoneFile]; null = not a [kind] file. */
