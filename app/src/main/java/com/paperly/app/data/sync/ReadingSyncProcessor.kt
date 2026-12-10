@@ -36,18 +36,19 @@ enum class SyncRunResult {
 }
 
 /**
- * "Continue reading" sync: the only thing that goes to the cloud is where you stopped in each book (reading
- * position). Document details and files are no longer sent or fetched; a book reaches another device through
- * Backup and Restore (which keeps the document id the positions are filed under). Old queue items of those kinds
- * are simply finished. A document that is still cloud-only from earlier versions keeps being downloaded, so no
- * book is ever stranded. Safe to run twice or be cancelled: items are only completed by the version that was read.
+ * Sync of the queue: where you stopped in each book (reading position) and, when the user switched book sync on,
+ * the book files themselves ([LibraryFilePushStep]). Document details are no longer sent or fetched; with book sync
+ * off a book reaches another device through Backup and Restore (which keeps the document id the positions use).
+ * Old queue items of the other kinds are simply finished. A document that is still cloud-only from earlier
+ * versions keeps being downloaded, so no book is ever stranded. Safe to run twice or be cancelled: items are only
+ * completed by the version that was read.
  */
 @Singleton
 class ReadingSyncProcessor @Inject constructor(
     private val syncDao: SyncItemDao,
     private val auth: AuthRepository,
     private val settings: DataStore<Preferences>,
-    private val reading: ReadingPushStep,
+    private val items: SyncItemSteps,
     private val readingPull: ReadingPullStep,
     private val downloads: DownloadStep,
 ) {
@@ -60,10 +61,13 @@ class ReadingSyncProcessor @Inject constructor(
             uid == null -> SyncRunResult.NOT_SIGNED_IN
             else -> {
                 queueReadingForNewAccount(uid, now())
+                // Books first: a newer file from the other device must be seen before this device's file replaces it.
+                val books = items.pull.pull(uid)
                 val pushed = drain(uid, now)
                 val pulled = readingPull.pull(uid)
                 val downloaded = downloads.run()
-                if (pushed == SyncRunResult.DONE && pulled && downloaded) SyncRunResult.DONE else SyncRunResult.WAIT
+                val all = books && pulled && downloaded
+                if (pushed == SyncRunResult.DONE && all) SyncRunResult.DONE else SyncRunResult.WAIT
             }
         }
     }
@@ -92,7 +96,11 @@ class ReadingSyncProcessor @Inject constructor(
     private suspend fun processOne(uid: String, item: SyncItemEntity, now: () -> Long): Boolean {
         val claimed = syncDao.claim(item.syncId, item.updatedAt, SyncItemState.RUNNING, SyncItemState.FAILED)
         if (claimed == 0) return true // changed or finished meanwhile; the next batch sees the current row
-        val outcome = if (item.entityType == SyncEntityType.READING) reading.sync(uid, item) else RemoteResult.OK
+        val outcome = when (item.entityType) {
+            SyncEntityType.READING -> items.reading.sync(uid, item)
+            SyncEntityType.FILE -> items.files.sync(item)
+            else -> RemoteResult.OK
+        }
         val attempts = item.attempts + 1
         when (outcome) {
             RemoteResult.OK -> syncDao.complete(item.syncId, item.updatedAt)
@@ -102,6 +110,13 @@ class ReadingSyncProcessor @Inject constructor(
                 attempts,
                 now() + SyncBackoff.delayMs(attempts),
                 ERROR_RETRY,
+            )
+            RemoteResult.DEFERRED -> syncDao.markRetry(
+                item.syncId,
+                item.updatedAt,
+                attempts,
+                now() + SyncBackoff.delayMs(attempts),
+                SYNC_ERROR_NEEDS_ACCESS, // released again when the user allows Drive access
             )
             else -> syncDao.markFailed(item.syncId, item.updatedAt, attempts, ERROR_DENIED)
         }

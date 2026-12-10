@@ -24,6 +24,11 @@ interface SyncQueue {
     /** After a bulk change (e.g. a backup restore): queue every document. */
     suspend fun allDocumentsChanged()
 
+    /** Book sync was just switched on: queue the file of every document. Default no-op (test fakes). */
+    suspend fun allFilesChanged() {
+        // nothing to do by default (test fakes)
+    }
+
     /** Ask for a sync run now (e.g. right after sign-in, or after a Wi-Fi/pause setting changed). */
     suspend fun kick()
 

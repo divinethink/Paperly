@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.paperly.app.domain.sync.SyncSettings
 import com.paperly.app.domain.sync.SyncStatus
 import dagger.Binds
@@ -19,6 +20,8 @@ import kotlinx.coroutines.flow.map
 internal object SyncPrefs {
     val WIFI_ONLY = booleanPreferencesKey("sync_wifi_only")
     val PAUSED = booleanPreferencesKey("sync_paused")
+    val LIBRARY_FILES = booleanPreferencesKey("sync_library_files")
+    val LIBRARY_BASE = stringPreferencesKey("sync_library_base")
 }
 
 @Singleton
@@ -28,6 +31,12 @@ class DataStoreSyncSettings @Inject constructor(
     override val wifiOnly: Flow<Boolean> = store.data.map { it[SyncPrefs.WIFI_ONLY] ?: true }
 
     override val paused: Flow<Boolean> = store.data.map { it[SyncPrefs.PAUSED] ?: false }
+
+    override val libraryFiles: Flow<Boolean> = store.data.map { it[SyncPrefs.LIBRARY_FILES] ?: false }
+
+    override suspend fun setLibraryFiles(value: Boolean) {
+        store.edit { it[SyncPrefs.LIBRARY_FILES] = value }
+    }
 
     override suspend fun setWifiOnly(value: Boolean) {
         store.edit { it[SyncPrefs.WIFI_ONLY] = value }

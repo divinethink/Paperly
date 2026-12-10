@@ -354,7 +354,9 @@
     <string name="settings_backup_confirm_cancel">Cancel</string>
     <string name="settings_backup_restore_failed">Restore failed. Nothing was changed except any documents already listed as restored.</string>
     <string name="settings_sync_header">Continue reading</string>
-    <string name="settings_sync_hint">The same book must be on both devices (on the other device, restore your Backup first). Only your reading position is saved; no files are uploaded.</string>
+    <string name="settings_sync_hint">Your reading position is saved for books that are on both devices. Turn on "Sync books" to also keep your books, with their highlights, in your Google Drive (folder "Paperly Library"). With it off, no files are uploaded; move books with Backup and Restore.</string>
+    <string name="settings_sync_books_switch">Sync books (uses your Google Drive)</string>
+    <string name="settings_sync_books_failed">Could not turn on book sync. Check your internet and allow Google Drive access, then try again.</string>
     <string name="settings_sync_expand">Show</string>
     <string name="settings_sync_collapse">Hide</string>
     <string name="settings_sync_unavailable">Sync is not set up in this build.</string>

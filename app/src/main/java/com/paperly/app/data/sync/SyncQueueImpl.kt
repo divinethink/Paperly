@@ -42,13 +42,19 @@ class SyncQueueImpl @Inject constructor(
 ) : SyncQueue {
     private val readingThrottle = ReadingThrottle()
 
-    override suspend fun documentChanged(id: String) = guarded {
-        dao.enqueue(SyncEntityType.DOCUMENT, id, SyncOperation.PUT, System.currentTimeMillis())
+    override suspend fun documentChanged(id: String) = documentsChanged(listOf(id))
+
+    // The file goes too: a book's content changes when highlights are written into it.
+    // With book sync off such an item is finished at once.
+    override suspend fun documentsChanged(ids: List<String>) = guarded {
+        val now = System.currentTimeMillis()
+        ids.forEach {
+            dao.enqueue(SyncEntityType.DOCUMENT, it, SyncOperation.PUT, now)
+            dao.enqueue(SyncEntityType.FILE, it, SyncOperation.PUT, now)
+        }
     }
 
-    override suspend fun documentsChanged(ids: List<String>) = guarded {
-        ids.forEach { dao.enqueue(SyncEntityType.DOCUMENT, it, SyncOperation.PUT, System.currentTimeMillis()) }
-    }
+    override suspend fun allFilesChanged() = guarded { dao.enqueueAllFiles(System.currentTimeMillis()) }
 
     override suspend fun readingChanged(id: String) {
         if (readingThrottle.onChange(id)) enqueueReading(id)

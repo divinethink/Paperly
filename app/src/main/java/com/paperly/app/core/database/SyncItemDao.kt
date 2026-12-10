@@ -130,6 +130,14 @@ abstract class SyncItemDao {
         }
     }
 
+    /** Is a book-file item (send or delete) still waiting for [id]? Then the cloud is not to be trusted for it yet. */
+    @Query("SELECT COUNT(*) FROM sync_items WHERE entityType = 'file' AND entityId = :id")
+    abstract suspend fun countFileItems(id: String): Int
+
+    /** Is a book-file DELETE still queued for [id]? Then a book still listed in the cloud is about to go. */
+    @Query("SELECT COUNT(*) FROM sync_items WHERE entityType = 'file' AND operation = 'DELETE' AND entityId = :id")
+    abstract suspend fun countFileDeletes(id: String): Int
+
     @Query("SELECT documentId FROM documents")
     abstract suspend fun allDocumentIds(): List<String>
 
@@ -137,6 +145,12 @@ abstract class SyncItemDao {
     @Transaction
     open suspend fun enqueueAllDocuments(now: Long) {
         allDocumentIds().forEach { enqueue(SyncEntityType.DOCUMENT, it, SyncOperation.PUT, now) }
+    }
+
+    /** Every document's file (book sync switched on), one PUT each. Whole table on purpose. */
+    @Transaction
+    open suspend fun enqueueAllFiles(now: Long) {
+        allDocumentIds().forEach { enqueue(SyncEntityType.FILE, it, SyncOperation.PUT, now) }
     }
 
     @Query("SELECT documentId FROM reading_state")

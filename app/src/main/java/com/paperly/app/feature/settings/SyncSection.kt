@@ -102,13 +102,25 @@ private fun SignedInRows(account: AuthState.SignedIn, ui: SyncAccountUiState, vi
     val context = LocalContext.current
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val queue by viewModel.queueCounts.collectAsStateWithLifecycle()
+    val books by viewModel.libraryFiles.collectAsStateWithLifecycle()
     val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         viewModel.onConsentResult(it.data)
+    }
+    val booksConsentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        viewModel.onLibraryConsentResult(it.data)
+    }
+    LaunchedEffect(ui.libraryConsent) {
+        ui.libraryConsent?.let {
+            booksConsentLauncher.launch(IntentSenderRequest.Builder(it).build())
+            viewModel.libraryConsentLaunched()
+        }
     }
     LaunchedEffect(account.uid) { viewModel.refreshAccess() }
     val name = account.email ?: account.uid
     Text(stringResource(R.string.settings_sync_signed_in_as, name), Modifier.padding(top = 8.dp))
     SyncSwitchRow(stringResource(R.string.settings_sync_continue_switch), !paused) { viewModel.setPaused(!it) }
+    SyncSwitchRow(stringResource(R.string.settings_sync_books_switch), books) { viewModel.setLibraryFiles(it) }
+    if (ui.libraryFailed) Text(stringResource(R.string.settings_sync_books_failed), Modifier.padding(top = 8.dp))
     SyncStatusRows(queue, paused, onRetry = viewModel::retryFailed)
     ui.consent?.let { sender ->
         Button(

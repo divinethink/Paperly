@@ -116,7 +116,11 @@ class ReadingSyncProcessorTest {
         db.syncItemDao(),
         ReadingTestAuth(auth),
         settings,
-        ReadingPushStep(db.readerDao(), remoteReading),
+        SyncItemSteps(
+            ReadingPushStep(db.readerDao(), remoteReading),
+            libraryPush(db, ReadingTestFiles(filesDir), FakeLibraryCloudFiles(), settings),
+            libraryPull(db, ReadingTestFiles(filesDir), FakeLibraryCloudFiles(), RecordingSyncQueue(), settings),
+        ),
         ReadingPullStep(db.documentDao(), db.readerDao(), db.syncItemDao(), remoteReading, settings),
         DownloadStep(db.cloudSyncDao(), ReadingTestFiles(filesDir), remoteFiles),
     )
