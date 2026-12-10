@@ -153,7 +153,7 @@ class LibraryFilePullStepTest {
         assertEquals("my edit", File(dir, "b1").readText())
         val copy = db.documentDao().findActiveByChecksum(sha("their edit".toByteArray()))
         assertNotNull(copy)
-        assertTrue(copy!!.documentId != "b1" && copy.title.startsWith("Title b1"))
+        assertTrue(copy!!.documentId != "b1" && copy.title.startsWith("Mine b1"))
         assertTrue(queue.changed.containsAll(listOf("b1", copy.documentId)))
     }
 
