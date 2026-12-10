@@ -37,6 +37,9 @@ class EpubTypographyStoreImpl @Inject constructor(
                 margin = it[MARGIN_KEY] ?: EpubTypography.DEFAULT_MARGIN,
                 scroll = it[SCROLL_KEY] ?: false,
                 justify = it[JUSTIFY_KEY] ?: false,
+                hyphenate = it[HYPHEN_KEY] ?: false,
+                paragraphSpacing = it[SPACING_KEY] ?: 0f,
+                paragraphIndent = it[INDENT_KEY] ?: 0f,
             ).coerced()
         }
 
@@ -49,6 +52,9 @@ class EpubTypographyStoreImpl @Inject constructor(
             it[MARGIN_KEY] = safe.margin
             it[SCROLL_KEY] = safe.scroll
             it[JUSTIFY_KEY] = safe.justify
+            it[HYPHEN_KEY] = safe.hyphenate
+            it[SPACING_KEY] = safe.paragraphSpacing
+            it[INDENT_KEY] = safe.paragraphIndent
         }
     }
 
@@ -59,6 +65,9 @@ class EpubTypographyStoreImpl @Inject constructor(
         val MARGIN_KEY = floatPreferencesKey("epub_margin")
         val SCROLL_KEY = booleanPreferencesKey("epub_scroll")
         val JUSTIFY_KEY = booleanPreferencesKey("epub_justify")
+        val HYPHEN_KEY = booleanPreferencesKey("epub_hyphenate")
+        val SPACING_KEY = floatPreferencesKey("epub_para_spacing")
+        val INDENT_KEY = floatPreferencesKey("epub_para_indent")
     }
 }
 

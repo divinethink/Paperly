@@ -38,6 +38,7 @@ import androidx.fragment.app.FragmentActivity
 import com.paperly.app.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
+import org.readium.r2.navigator.input.DirectionalNavigationAdapter
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.shared.ExperimentalReadiumApi
@@ -152,25 +153,32 @@ internal fun EpubBottomBar(
     }
 }
 
-/** A tap on the page (not on a link/annotation/edge) toggles the bars. */
+/**
+ * A tap in the middle of the page (not on a link/annotation) toggles the bars. With [edgeTurn] on, a tap near the
+ * left/right edge turns the page instead (Readium's own directional adapter; paged mode only, as in Readium).
+ */
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
-internal fun EpubTapEffect(onTap: () -> Unit) {
+internal fun EpubTapEffect(edgeTurn: Boolean, onTap: () -> Unit) {
     val activity = LocalContext.current as FragmentActivity
     val latest by rememberUpdatedState(onTap)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(edgeTurn) {
         val navigator = EpubFragmentHost.awaitNavigator(activity)
+        // Added first: listeners run in order and the first one that returns true wins.
+        val edges = if (edgeTurn) DirectionalNavigationAdapter(navigator) else null
         val listener = object : InputListener {
             override fun onTap(event: TapEvent): Boolean {
                 latest()
                 return true
             }
         }
+        edges?.let(navigator::addInputListener)
         navigator.addInputListener(listener)
         try {
             awaitCancellation()
         } finally {
             navigator.removeInputListener(listener)
+            edges?.let(navigator::removeInputListener)
         }
     }
 }

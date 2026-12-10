@@ -28,16 +28,23 @@ data class EpubTypography(
     val margin: Float = DEFAULT_MARGIN,
     val scroll: Boolean = false,
     val justify: Boolean = false,
+    val hyphenate: Boolean = false,
+    val paragraphSpacing: Float = 0f,
+    val paragraphIndent: Float = 0f,
 ) {
     fun coerced() = copy(
         fontScale = fontScale.coerceIn(MIN_SCALE, MAX_SCALE),
         lineSpacing = lineSpacing.coerceIn(MIN_LINE, MAX_LINE),
         margin = margin.coerceIn(MIN_MARGIN, MAX_MARGIN),
+        paragraphSpacing = paragraphSpacing.coerceIn(0f, MAX_SPACING),
+        paragraphIndent = paragraphIndent.coerceIn(0f, MAX_INDENT),
     )
 
     fun stepScale(up: Boolean) = copy(fontScale = step(fontScale, SCALE_STEP, up)).coerced()
     fun stepLine(up: Boolean) = copy(lineSpacing = step(lineSpacing, LINE_STEP, up)).coerced()
     fun stepMargin(up: Boolean) = copy(margin = step(margin, MARGIN_STEP, up)).coerced()
+    fun stepSpacing(up: Boolean) = copy(paragraphSpacing = step(paragraphSpacing, SPACING_STEP, up)).coerced()
+    fun stepIndent(up: Boolean) = copy(paragraphIndent = step(paragraphIndent, INDENT_STEP, up)).coerced()
 
     companion object {
         const val DEFAULT_SCALE = 1f
@@ -49,6 +56,10 @@ data class EpubTypography(
         const val MAX_LINE = 2.2f
         const val MIN_MARGIN = 0.5f
         const val MAX_MARGIN = 2.5f
+        const val MAX_SPACING = 2f // paragraph gap, in multiples of the font size; 0 = the book's own look
+        const val MAX_INDENT = 3f // first-line indent, in multiples of the font size; 0 = none
+        private const val SPACING_STEP = 0.25f
+        private const val INDENT_STEP = 0.5f
         private const val SCALE_STEP = 0.1f
         private const val LINE_STEP = 0.1f
         private const val MARGIN_STEP = 0.25f

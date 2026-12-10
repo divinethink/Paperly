@@ -476,6 +476,11 @@
     <string name="epub_align">Alignment</string>
     <string name="epub_align_left">Left</string>
     <string name="epub_align_justify">Justify</string>
+    <string name="epub_paragraph_spacing">Paragraph spacing</string>
+    <string name="epub_paragraph_indent">First-line indent</string>
+    <string name="epub_hyphenation">Hyphenation</string>
+    <string name="epub_hyphenation_hint">Splits long words at line ends. Best with Justify; text selection handles may sit slightly off.</string>
+    <string name="epub_value_off">Off</string>
     <string name="reader_bookmark_add">Bookmark</string>
     <string name="reader_bookmark_remove">Bookmarked</string>
     <string name="reader_search">Search in document</string>
@@ -576,6 +581,13 @@
     <string name="reader_blue_light">Blue-light filter</string>
     <string name="reader_blue_light_off">Off</string>
     <string name="reader_value_percent">%1$d%%</string>
+    <string name="reader_blue_light_auto">Blue-light filter only at set hours</string>
+    <string name="reader_blue_light_from">From</string>
+    <string name="reader_blue_light_until">Until</string>
+    <string name="reader_eye_break">Eye-break reminder (every 20 min)</string>
+    <string name="reader_eye_break_message">Time for a short eye break. Look at something far away for 20 seconds.</string>
+    <string name="reader_edge_tap">Tap screen edges to turn pages</string>
+    <string name="reader_volume_keys">Volume keys turn pages</string>
     <string name="reader_keep_awake">Keep screen on</string>
     <string name="reader_hide_bars">Hide status and navigation bars</string>
     <string name="epub_menu_tip">Tap anywhere on the page to show or hide the menu.</string>

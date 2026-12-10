@@ -88,6 +88,8 @@ internal fun ColumnScope.EpubSettingsRows(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         StepperRow(R.string.epub_margin, "%.2f×".format(typography.margin)) { onTypography(typography.stepMargin(it)) }
     }
+    // Paragraph gap, indent and hyphenation are Readium (EPUB) settings; the PDF reflow view does not use them.
+    if (showMode) ParagraphSettings(typography, onTypography)
     BlockLabel(R.string.reader_theme)
     ThemeRow(theme, onTheme)
 }

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import com.paperly.app.domain.reader.ReaderComfort
 import com.paperly.app.domain.reader.ReaderComfortStore
 import dagger.Binds
@@ -34,6 +35,12 @@ class ReaderComfortStoreImpl @Inject constructor(
                 keepAwake = it[KEEP_AWAKE_KEY] ?: false,
                 hideBars = it[HIDE_BARS_KEY] ?: false,
                 menuTipSeen = it[MENU_TIP_KEY] ?: false,
+                blueLightAuto = it[BLUE_AUTO_KEY] ?: false,
+                blueFromHour = it[BLUE_FROM_KEY] ?: ReaderComfort.DEFAULT_FROM_HOUR,
+                blueUntilHour = it[BLUE_UNTIL_KEY] ?: ReaderComfort.DEFAULT_UNTIL_HOUR,
+                eyeBreak = it[EYE_BREAK_KEY] ?: false,
+                edgeTapTurn = it[EDGE_TAP_KEY] ?: true,
+                volumeKeyTurn = it[VOLUME_KEY] ?: true,
             ).clamped()
         }
 
@@ -50,6 +57,12 @@ class ReaderComfortStoreImpl @Inject constructor(
             prefs[KEEP_AWAKE_KEY] = value.keepAwake
             prefs[HIDE_BARS_KEY] = value.hideBars
             prefs[MENU_TIP_KEY] = value.menuTipSeen
+            prefs[BLUE_AUTO_KEY] = value.blueLightAuto
+            prefs[BLUE_FROM_KEY] = value.blueFromHour
+            prefs[BLUE_UNTIL_KEY] = value.blueUntilHour
+            prefs[EYE_BREAK_KEY] = value.eyeBreak
+            prefs[EDGE_TAP_KEY] = value.edgeTapTurn
+            prefs[VOLUME_KEY] = value.volumeKeyTurn
         }
     }
 
@@ -59,6 +72,12 @@ class ReaderComfortStoreImpl @Inject constructor(
         val KEEP_AWAKE_KEY = booleanPreferencesKey("reader_keep_awake")
         val HIDE_BARS_KEY = booleanPreferencesKey("reader_hide_bars")
         val MENU_TIP_KEY = booleanPreferencesKey("epub_menu_tip_seen")
+        val BLUE_AUTO_KEY = booleanPreferencesKey("reader_blue_auto")
+        val BLUE_FROM_KEY = intPreferencesKey("reader_blue_from")
+        val BLUE_UNTIL_KEY = intPreferencesKey("reader_blue_until")
+        val EYE_BREAK_KEY = booleanPreferencesKey("reader_eye_break")
+        val EDGE_TAP_KEY = booleanPreferencesKey("reader_edge_tap")
+        val VOLUME_KEY = booleanPreferencesKey("reader_volume_keys")
     }
 }
 

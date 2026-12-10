@@ -86,14 +86,19 @@ internal fun ReaderComfortEffect(comfort: ReaderComfort) {
 
 /** Warm tint over the whole reader; a plain Box, so touches pass through to the page. */
 @Composable
-internal fun BlueLightOverlay(intensity: Float) {
+internal fun BlueLightOverlay(comfort: ReaderComfort) {
+    val intensity = comfort.blueLightAt(rememberCurrentHour(comfort.blueLightAuto))
     if (intensity > 0f) {
         Box(Modifier.fillMaxSize().background(BlueLightTint.copy(alpha = intensity * BLUE_LIGHT_MAX_ALPHA)))
     }
 }
 
 @Composable
-internal fun ColumnScope.ComfortRows(comfort: ReaderComfort, onChange: (ReaderComfort) -> Unit) {
+internal fun ColumnScope.ComfortRows(
+    comfort: ReaderComfort,
+    onChange: (ReaderComfort) -> Unit,
+    showPaging: Boolean = false,
+) {
     val brightness = comfort.brightness
     SettingsCard(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
         SwitchRow(R.string.reader_brightness_auto, brightness == null) {
@@ -107,8 +112,10 @@ internal fun ColumnScope.ComfortRows(comfort: ReaderComfort, onChange: (ReaderCo
         SliderRow(R.string.reader_blue_light, comfort.blueLight, 0f, blueLightText(comfort.blueLight)) {
             onChange(comfort.copy(blueLight = it))
         }
+        BlueLightScheduleRows(comfort, onChange)
         SwitchRow(R.string.reader_keep_awake, comfort.keepAwake) { onChange(comfort.copy(keepAwake = it)) }
         SwitchRow(R.string.reader_hide_bars, comfort.hideBars) { onChange(comfort.copy(hideBars = it)) }
+        ReadingHabitRows(comfort, onChange, showPaging)
     }
 }
 
@@ -145,7 +152,7 @@ private fun SliderRow(label: Int, value: Float, min: Float, valueText: String, o
 }
 
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChecked: (Boolean) -> Unit) {
+internal fun SwitchRow(label: Int, checked: Boolean, onChecked: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = SWITCH_ROW_MIN_HEIGHT.dp)
             .toggleable(checked, role = Role.Switch, onValueChange = onChecked),
@@ -158,9 +165,12 @@ private fun SwitchRow(label: Int, checked: Boolean, onChecked: (Boolean) -> Unit
 
 /** Rows wired to the shared ViewModel (same instance as the one driving the reader route). */
 @Composable
-internal fun ColumnScope.ComfortRowsHost(viewModel: ReaderComfortViewModel = hiltViewModel()) {
+internal fun ColumnScope.ComfortRowsHost(
+    showPaging: Boolean = false,
+    viewModel: ReaderComfortViewModel = hiltViewModel(),
+) {
     val comfort by viewModel.comfort.collectAsStateWithLifecycle()
-    ComfortRows(comfort, viewModel::update)
+    ComfortRows(comfort, viewModel::update, showPaging)
 }
 
 /** PDF reader entry: no dim scrim, so brightness and tint changes are visible on the page while adjusting. */

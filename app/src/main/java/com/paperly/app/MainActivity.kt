@@ -3,6 +3,7 @@ package com.paperly.app
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,7 @@ import com.paperly.app.core.intent.QuickOpenRequests
 import com.paperly.app.core.intent.extractImportUri
 import com.paperly.app.core.intent.isContinueReading
 import com.paperly.app.core.intent.isQuickOpen
+import com.paperly.app.core.ui.VolumeKeyPaging
 import com.paperly.app.core.ui.theme.PaperlyTheme
 import com.paperly.app.domain.settings.AppThemeMode
 import com.paperly.app.feature.reader.EpubFragmentHost
@@ -80,6 +82,10 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+
+    // Volume keys turn EPUB pages while the reader has asked for them (and then do not change the volume).
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        VolumeKeyPaging.dispatch(event) || super.dispatchKeyEvent(event)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

@@ -2,8 +2,10 @@ package com.paperly.app.feature.reader
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
+import com.paperly.app.core.ui.theme.readerPalette
 import com.paperly.app.domain.reader.EpubFont
 import com.paperly.app.domain.reader.EpubTypography
 import com.paperly.app.domain.reader.ReaderTheme
@@ -23,8 +25,12 @@ internal fun EpubTypography.toReadium(theme: ReaderTheme, systemDark: Boolean) =
     lineHeight = lineSpacing.toDouble(),
     pageMargins = margin.toDouble(),
     publisherStyles = false,
-    // words split with a hyphen can leave the selection handles away from the selected text
-    hyphens = false,
+    // Off by default: a word split with a hyphen can leave the selection handles away from the selected text.
+    hyphens = hyphenate,
+    // 0 = leave unset, so the book looks exactly as before until the reader asks for a gap or an indent.
+    paragraphSpacing = paragraphSpacing.takeIf { it > 0f }?.toDouble(),
+    paragraphIndent = paragraphIndent.takeIf { it > 0f }?.toDouble(),
+    textColor = epubTextColor(theme, systemDark)?.let { ReadiumColor(it) },
     // Left by default: justify opens big word gaps at larger text sizes, so it is opt-in.
     textAlign = if (justify) TextAlign.JUSTIFY else TextAlign.START,
     scroll = scroll,
@@ -36,6 +42,13 @@ internal fun EpubTypography.toReadium(theme: ReaderTheme, systemDark: Boolean) =
         ReaderTheme.AUTO -> if (systemDark) Theme.DARK else Theme.LIGHT
     },
 )
+
+/** Softer text on dark pages and brown on sepia/warm (same as the PDF palette); null = Readium's own colour. */
+internal fun epubTextColor(theme: ReaderTheme, systemDark: Boolean): Int? = when (theme) {
+    ReaderTheme.LIGHT -> null
+    ReaderTheme.AUTO -> if (systemDark) readerPalette(theme, true).content.toArgb() else null
+    else -> readerPalette(theme, systemDark).content.toArgb()
+}
 
 private val LightPage = 0xFFFFFFFF.toInt()
 private val SepiaPage = 0xFFFAF4E8.toInt()

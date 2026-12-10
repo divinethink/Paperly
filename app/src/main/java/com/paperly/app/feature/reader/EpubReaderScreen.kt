@@ -53,13 +53,14 @@ fun ReaderRoute(
     val pageTheme by settingsViewModel.theme.collectAsStateWithLifecycle()
     ReadingTimeEffect()
     ReaderComfortEffect(comfort)
+    EyeBreakEffect(comfort.eyeBreak)
     Box(Modifier.fillMaxSize()) {
         when {
             state.loading -> Unit
             !state.isEpub -> ReaderScreen(onBack = onBack)
             else -> EpubPageFrame(pageTheme) { EpubReaderScreen(state, viewModel, onBack) }
         }
-        BlueLightOverlay(comfort.blueLight)
+        BlueLightOverlay(comfort)
         OrientationToggle(Modifier.align(Alignment.BottomEnd))
     }
 }
@@ -151,7 +152,9 @@ private fun EpubBookView(
 /** A tap elsewhere or a page move closes the mark popup; a tap that only closed it does not also hide the bars. */
 @Composable
 private fun PopupDismissEffects(annotations: EpubAnnotationController, page: Any?, onToggleBars: () -> Unit) {
-    EpubTapEffect { if (!annotations.dismissTap()) onToggleBars() }
+    val comfort by hiltViewModel<ReaderComfortViewModel>().comfort.collectAsStateWithLifecycle()
+    EpubVolumeKeyEffect(comfort.volumeKeyTurn)
+    EpubTapEffect(comfort.edgeTapTurn) { if (!annotations.dismissTap()) onToggleBars() }
     LaunchedEffect(page) { annotations.dismissTap() }
 }
 
