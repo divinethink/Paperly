@@ -7,7 +7,7 @@ import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.search.isSearchable
 import org.readium.r2.shared.publication.services.search.search
 
-private const val MAX_HITS = 100
+internal const val MAX_HITS = 100
 private const val SNIPPET_CHARS = 30
 
 /** One search result: where to jump ([locator]) and a short before/match/after snippet. */
@@ -18,7 +18,12 @@ data class EpubSearchState(
     val searching: Boolean = false,
     val hits: List<EpubSearchHit> = emptyList(),
     val searched: Boolean = false,
-)
+    val index: Int = 0,
+    val jump: Int = 0, // changes on every move, so the book goes there again even for the same hit
+) {
+    /** The hit shown now (drawn stronger than the rest). */
+    val current: EpubSearchHit? get() = hits.getOrNull(index)
+}
 
 /** Capability check (P3-F): books without a search service get no search button. */
 @OptIn(ExperimentalReadiumApi::class)

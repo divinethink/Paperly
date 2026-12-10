@@ -85,7 +85,8 @@ fun ReaderScreen(onBack: () -> Unit, viewModel: ReaderViewModel = hiltViewModel(
         }
     }
     val search by viewModel.search.state.collectAsStateWithLifecycle()
-    LaunchedEffect(search.jump) { search.jump?.let { listState.animateScrollToItem(it.page) } }
+    val barsPx = with(LocalDensity.current) { SEARCH_BARS_HEIGHT.toPx() }
+    LaunchedEffect(search.jump) { search.jump?.let { listState.scrollToMatch(it, barsPx) } }
     val palette = readerPalette(theme, isSystemInDarkTheme())
     val leave = rememberQuickExit(viewModel, state.document, onBack)
     val scanPages: ScanPageViewModel = hiltViewModel()
@@ -107,6 +108,7 @@ fun ReaderScreen(onBack: () -> Unit, viewModel: ReaderViewModel = hiltViewModel(
 
 private val PageDividerColor = Color(0x80808080) // thin grey line closing each page
 private val HighlightColor = Color(0x66FFEB3B) // translucent yellow, readable on every reader theme
+private val CurrentMatchColor = Color(0x99FF9800) // the match shown now: stronger orange
 
 private data class PageSpec(
     val aspect: Float,
@@ -115,6 +117,7 @@ private data class PageSpec(
     val highlights: List<MatchRect>,
     val annotations: List<Annotation>,
     val hooks: AnnotationHooks,
+    val current: MatchRect? = null,
 )
 
 private data class PageLook(
@@ -124,6 +127,7 @@ private data class PageLook(
     val hooks: AnnotationHooks,
     val showPace: Boolean,
     val onEditor: (AnnotationEditor) -> Unit,
+    val current: SearchHit? = null,
 ) {
     fun specFor(index: Int, aspect: Float, pageCount: Int) = PageSpec(
         aspect = aspect,
@@ -132,6 +136,7 @@ private data class PageLook(
         highlights = highlights[index].orEmpty(),
         annotations = hooks.items[index].orEmpty(),
         hooks = hooks,
+        current = current?.takeIf { it.page == index }?.rect,
     )
 }
 
@@ -166,7 +171,8 @@ private fun ReaderContent(
                 val hooks = annotationHooks(shown, annotate, viewModel.annotations, pending) { editor = it }
                     .withSelect(viewModel, enabled = !annotate) { barsVisible = !barsVisible }
                     .withDirectMark(viewModel, annotate && search.probed && !search.available) { editor = it }
-                val look = PageLook(fitHeight, pageFilter, highlights, hooks, showBars) { editor = it }
+                val current = search.current?.takeIf { highlights.isNotEmpty() }
+                val look = PageLook(fitHeight, pageFilter, highlights, hooks, showBars, { editor = it }, current)
                 PdfOrReflow(viewModel, state, listState, look)
             }
             else -> Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -335,7 +341,7 @@ private fun DrawScope.drawPageOverlay(
 ) {
     spec.highlights.forEach { r ->
         drawRect(
-            color = HighlightColor,
+            color = if (r == spec.current) CurrentMatchColor else HighlightColor,
             topLeft = Offset(r.left * size.width, r.top * size.height),
             size = Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height),
         )

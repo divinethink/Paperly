@@ -95,6 +95,21 @@ class ReaderSearchControllerTest {
     }
 
     @Test
+    fun everyMatchIsCountedTopToBottomAndCarriesItsRectangle() {
+        val low = MatchRect(0.1f, 0.7f, 0.3f, 0.75f)
+        val high = MatchRect(0.1f, 0.2f, 0.3f, 0.25f)
+        val c = controller(FakeEngine("x", mapOf(2 to listOf(low, high), 5 to emptyList())))
+        c.onQueryChange("report")
+        c.submit()
+        assertEquals(3, c.state.value.matches.size) // two on page 2, one (no rectangles) on page 5
+        assertEquals(high, c.state.value.jump?.rect) // the upper match comes first
+        c.next()
+        assertEquals(low, c.state.value.jump?.rect)
+        c.next()
+        assertEquals(5, c.state.value.jump?.page)
+    }
+
+    @Test
     fun blankQueryDoesNothing() {
         val c = controller(FakeEngine("x", pages(1)))
         c.onQueryChange("   ")

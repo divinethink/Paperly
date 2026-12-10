@@ -11,8 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** One match: its page and, when the page size is known, where on the page it sits. */
+data class SearchHit(val page: Int, val rect: MatchRect?)
+
 /** [id] changes on every jump so the UI scrolls again even when the target page is unchanged. */
-data class SearchJump(val page: Int, val id: Int)
+data class SearchJump(val page: Int, val id: Int, val rect: MatchRect? = null)
 
 data class SearchUiState(
     val available: Boolean = false, // text layer exists AND is readable (P2-E heuristic)
@@ -23,16 +26,19 @@ data class SearchUiState(
     val searching: Boolean = false,
     val failed: Boolean = false,
     val submitted: Boolean = false,
-    val matches: List<Int> = emptyList(),
+    val matches: List<SearchHit> = emptyList(),
     val rects: Map<Int, List<MatchRect>> = emptyMap(),
     val index: Int = 0,
     val jump: SearchJump? = null,
 ) {
+    /** The match shown now (drawn stronger than the others). */
+    val current: SearchHit? get() = matches.getOrNull(index)
+
     /** No readable non-Bengali text layer (scan, Bengali, broken font map): Reflow must read the page image (OCR). */
     val needsOcr: Boolean get() = probed && !(available && !partialMatch)
 }
 
-/** In-document search for one open [ReaderEngine]. Page-level results (no highlight overlay yet). */
+/** In-document search for one open [ReaderEngine]: every match counted on its own, in page order. */
 class ReaderSearchController(
     private val scope: CoroutineScope,
     private val engine: () -> ReaderEngine?,
@@ -90,16 +96,16 @@ class ReaderSearchController(
         }
         job = scope.launch {
             val found = pdf.search(query) // engine maps failures to null; cancellation propagates
-            val pages = found?.keys?.sorted()
+            val hits = found?.let(::hitsOf)
             _state.update { st ->
-                if (pages == null) {
+                if (hits == null) {
                     st.copy(searching = false, failed = true)
                 } else {
-                    val start = pages.indexOfFirst { it >= currentPage() }.takeIf { it >= 0 } ?: 0
+                    val start = hits.indexOfFirst { it.page >= currentPage() }.takeIf { it >= 0 } ?: 0
                     st.copy(
                         searching = false,
                         submitted = true,
-                        matches = pages,
+                        matches = hits,
                         rects = found.orEmpty(),
                         index = start,
                     ).jumpTo(start)
@@ -119,9 +125,16 @@ class ReaderSearchController(
     }
 
     private fun SearchUiState.jumpTo(target: Int): SearchUiState {
-        val page = matches.getOrNull(target) ?: return this
-        return copy(index = target, jump = SearchJump(page, (jump?.id ?: 0) + 1))
+        val hit = matches.getOrNull(target) ?: return this
+        return copy(index = target, jump = SearchJump(hit.page, (jump?.id ?: 0) + 1, hit.rect))
     }
+
+    /** Pages in order, each match top-to-bottom; a page without rectangles still counts once. */
+    private fun hitsOf(found: Map<Int, List<MatchRect>>): List<SearchHit> =
+        found.keys.sorted().flatMap { page ->
+            val rects = found[page].orEmpty().sortedWith(compareBy({ it.top }, { it.left }))
+            if (rects.isEmpty()) listOf(SearchHit(page, null)) else rects.map { SearchHit(page, it) }
+        }
 
     private companion object {
         const val SAMPLE_PAGES = 5

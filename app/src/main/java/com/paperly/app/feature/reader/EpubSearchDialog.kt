@@ -1,102 +1,133 @@
 package com.paperly.app.feature.reader
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paperly.app.R
+import org.readium.r2.navigator.Decoration
 
-/** Hooks the search dialog to the ViewModel and the live navigator (tap a hit -> jump there). */
+private const val SEARCH_GROUP = "search"
+private val HitColor = Color(0x66FFEB3B) // translucent yellow, same as the PDF search
+private val CurrentHitColor = Color(0x99FF9800) // the hit shown now: stronger orange
+
+/**
+ * In-book search (like a browser's find bar): every hit is highlighted in the book itself, Prev / Next move
+ * through them. Closing the bar takes the highlights away; nothing is saved.
+ */
 @Composable
-internal fun EpubSearchEntry(viewModel: EpubReaderViewModel, onDismiss: () -> Unit) {
+internal fun EpubSearchEntry(viewModel: EpubReaderViewModel, onClose: () -> Unit) {
     val state by viewModel.searchState.collectAsStateWithLifecycle()
-    val activity = LocalContext.current as FragmentActivity
-    EpubSearchDialog(
+    EpubSearchBar(
         state = state,
         onSearch = viewModel::search,
-        onSelect = {
-            EpubFragmentHost.navigator(activity)?.go(it.locator, animated = false)
-            onDismiss()
+        onStep = viewModel::stepSearch,
+        onClose = {
+            viewModel.closeSearch()
+            onClose()
         },
-        onDismiss = onDismiss,
     )
 }
 
+/**
+ * Draws all hits in the book and moves to the current one on every Prev / Next / new search. Always composed, so a
+ * closed search (empty state) also clears the highlights.
+ */
 @Composable
-private fun EpubSearchDialog(
+internal fun EpubSearchHighlights(viewModel: EpubReaderViewModel, darkPage: Boolean) {
+    val state by viewModel.searchState.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as FragmentActivity
+    val kind = if (darkPage) EpubLineKind.HIGHLIGHT_PLAIN else EpubLineKind.HIGHLIGHT
+    LaunchedEffect(state.hits, state.index, darkPage) {
+        val decorations = state.hits.mapIndexed { i, hit ->
+            val tint = if (i == state.index) CurrentHitColor else HitColor
+            Decoration(id = "hit$i", locator = hit.locator, style = EpubLineStyle(kind, tint.toArgb(), 0f))
+        }
+        EpubFragmentHost.awaitNavigator(activity).applyDecorations(decorations, SEARCH_GROUP)
+    }
+    LaunchedEffect(state.jump) {
+        val hit = state.current ?: return@LaunchedEffect
+        EpubFragmentHost.awaitNavigator(activity).go(hit.locator, animated = false)
+    }
+}
+
+@Composable
+private fun EpubSearchBar(
     state: EpubSearchState,
     onSearch: (String) -> Unit,
-    onSelect: (EpubSearchHit) -> Unit,
-    onDismiss: () -> Unit,
+    onStep: (Int) -> Unit,
+    onClose: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf(state.query) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.epub_search)) },
-        confirmButton = { TextButton(onClick = { onSearch(query) }) { Text(stringResource(R.string.epub_search_go)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.epub_close)) } },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.epub_search_hint)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-                )
-                SearchResults(state, onSelect)
+    val keyboard = LocalSoftwareKeyboardController.current
+    val submit = {
+        keyboard?.hide() // so the found line is not hidden behind the keyboard
+        onSearch(query)
+    }
+    Column(Modifier.fillMaxWidth().background(barColor()).padding(horizontal = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text(stringResource(R.string.epub_search_hint)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.epub_close))
             }
-        },
-    )
-}
-
-@Composable
-private fun SearchResults(state: EpubSearchState, onSelect: (EpubSearchHit) -> Unit) {
-    when {
-        state.searching -> Text(stringResource(R.string.epub_searching))
-        state.searched && state.hits.isEmpty() -> Text(stringResource(R.string.epub_search_empty))
-        else -> LazyColumn {
-            items(state.hits) { hit ->
-                Text(
-                    text = buildAnnotatedString {
-                        append(hit.before)
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(hit.match) }
-                        append(hit.after)
-                    },
-                    maxLines = 2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable { onSelect(hit) }
-                        .padding(vertical = 8.dp),
-                )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(searchStatus(state), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            val enabled = state.hits.isNotEmpty()
+            TextButton(onClick = { onStep(-1) }, enabled = enabled) {
+                Text(stringResource(R.string.reader_search_prev))
+            }
+            TextButton(onClick = { onStep(1) }, enabled = enabled) {
+                Text(stringResource(R.string.reader_search_next))
             }
         }
     }
+}
+
+@Composable
+private fun searchStatus(state: EpubSearchState): String = when {
+    state.searching -> stringResource(R.string.epub_searching)
+    state.searched && state.hits.isEmpty() -> stringResource(R.string.epub_search_empty)
+    state.hits.isNotEmpty() -> {
+        // the search stops at MAX_HITS; "100+" says there may be more
+        val total = if (state.hits.size >= MAX_HITS) "${state.hits.size}+" else "${state.hits.size}"
+        stringResource(R.string.epub_search_count, state.index + 1, total)
+    }
+    else -> ""
 }

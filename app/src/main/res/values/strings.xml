@@ -432,9 +432,9 @@
     <string name="epub_bookmark_remove">Remove bookmark</string>
     <string name="epub_search">Search in book</string>
     <string name="epub_search_hint">Search</string>
-    <string name="epub_search_go">Search</string>
     <string name="epub_search_empty">No results</string>
     <string name="epub_searching">Searching…</string>
+    <string name="epub_search_count">%1$d of %2$s</string>
     <string name="epub_close">Close</string>
     <string name="epub_annotate">Annotate</string>
     <string name="epub_contents_meta">%1$d%% read · %2$d chapters</string>
@@ -485,7 +485,7 @@
     <string name="reader_search_searching">Searching…</string>
     <string name="reader_search_failed">Search failed. Try again.</string>
     <string name="reader_search_none">No matches</string>
-    <string name="reader_search_count">Page match %1$d of %2$d</string>
+    <string name="reader_search_count">Match %1$d of %2$d</string>
     <string name="reader_search_partial">Bengali text may match only partially.</string>
     <string name="reader_theme">Theme</string>
     <string name="reader_theme_item">Theme: %1$s</string>

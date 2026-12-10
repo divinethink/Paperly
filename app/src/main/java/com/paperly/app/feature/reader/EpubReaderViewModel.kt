@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
@@ -193,8 +194,24 @@ class EpubReaderViewModel @Inject constructor(
         _searchState.value = EpubSearchState(query = text, searching = true)
         searchJob = viewModelScope.launch {
             val hits = searchPublication(publication, text).orEmpty()
-            _searchState.value = EpubSearchState(query = text, hits = hits, searched = true)
+            // start at the first hit from the current page on, like the PDF search
+            val here = latest.value?.locations?.totalProgression ?: 0.0
+            val start = hits.indexOfFirst { (it.locator.locations.totalProgression ?: 0.0) >= here }
+            _searchState.value = EpubSearchState(text, hits = hits, searched = true, index = maxOf(start, 0), jump = 1)
         }
+    }
+
+    /** Next (+1) / previous (-1) hit, wrapping around at both ends. */
+    fun stepSearch(delta: Int) {
+        _searchState.update { s ->
+            if (s.hits.isEmpty()) s else s.copy(index = Math.floorMod(s.index + delta, s.hits.size), jump = s.jump + 1)
+        }
+    }
+
+    /** Closing the search bar also takes the highlights out of the book. */
+    fun closeSearch() {
+        searchJob?.cancel()
+        _searchState.value = EpubSearchState()
     }
 
     private suspend fun save(locator: Locator) {

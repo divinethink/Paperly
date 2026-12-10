@@ -123,7 +123,7 @@ internal fun EpubTopBar(
     }
 }
 
-/** Thin progress line + "chapter ... percent" (from the live locator; whole-book progress). */
+/** Thin progress line + one row: chapter title on the left, "page · minutes · percent" on the right. */
 @Composable
 internal fun EpubBottomBar(
     locator: Locator?,
@@ -135,25 +135,19 @@ internal fun EpubBottomBar(
     val fraction = (locator?.locations?.totalProgression ?: 0.0).toFloat().coerceIn(0f, 1f)
     Column(modifier.fillMaxWidth().background(barColor()).navigationBarsPadding()) {
         LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-        // its own line, so a long chapter title keeps its room
-        page?.let {
-            Text(
-                it,
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            // the title gives way (ellipsis) so the numbers on the right always fit
             Text(
                 locator?.title.orEmpty(),
-                Modifier.weight(1f),
+                Modifier.weight(1f).padding(end = 12.dp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium,
             )
             val percent = "${(fraction * PERCENT).roundToInt()}%"
             val label = minutesLeft?.let { stringResource(R.string.reader_minutes_and_percent, it, percent) } ?: percent
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            val info = listOfNotNull(page, label).joinToString(" · ")
+            Text(info, maxLines = 1, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

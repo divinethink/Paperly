@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +88,7 @@ private fun EpubReaderScreen(
     var showSearch by rememberSaveable { mutableStateOf(false) }
     // Full page: the bars start hidden (shown at once when the book failed to open, so Back stays reachable).
     var barsVisible by rememberSaveable { mutableStateOf(state.publication == null) }
-    EpubSystemBars(barsVisible)
+    EpubSystemBars(barsVisible || showSearch)
     val leave = rememberEpubQuickExit(viewModel, onBack)
     FlushOnPause(viewModel::flushProgress)
     Box(Modifier.fillMaxSize()) {
@@ -95,6 +96,7 @@ private fun EpubReaderScreen(
             Text(stringResource(R.string.reader_epub_failed))
         } else {
             EpubBookView(state, viewModel, prefs, selection, pinch)
+            EpubSearchHighlights(viewModel, prefs.theme == Theme.DARK)
             PopupDismissEffects(viewModel.annotations, position) { barsVisible = !barsVisible }
             PinchBadge(pinch, Modifier.align(Alignment.Center))
         }
@@ -107,20 +109,24 @@ private fun EpubReaderScreen(
             onAnnotate = viewModel.annotations::toggleMode,
             onSettings = { showSettings = true },
         )
-        AnimatedVisibility(barsVisible, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
+        // The bars stay while searching (like the PDF reader); the search bar sits right under the top bar.
+        val showBars = barsVisible || showSearch
+        AnimatedVisibility(showBars, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
             val bar = EpubBarState(state.searchable, bookmarked, title = state.title)
-            EpubTopOverlay(bar, actions, viewModel.annotations) {
-                if (viewModel.isQuick) EpubQuickMenu(viewModel)
+            Column {
+                EpubTopOverlay(bar, actions, viewModel.annotations) {
+                    if (viewModel.isQuick) EpubQuickMenu(viewModel)
+                }
+                if (showSearch) EpubSearchEntry(viewModel) { showSearch = false }
             }
         }
-        AnimatedVisibility(barsVisible, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(showBars, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
             EpubBottomBar(position, minutesLeft, state.publication)
         }
         EpubContentsPage(showContents, toc, viewModel) { showContents = false }
         EpubSettingsPage(showSettings, settingsViewModel) { showSettings = false }
     }
     EpubAnnotationHost(editor, viewModel.annotations)
-    if (showSearch) EpubSearchEntry(viewModel) { showSearch = false }
 }
 
 /** The Readium page view plus its mark popups; the frame around it already keeps the system-bar room. */
