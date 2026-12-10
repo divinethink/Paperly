@@ -87,11 +87,16 @@ class PhoneFolderStore @Inject constructor(
         }
     }
 
-    /** The PDF/EPUB files directly inside [folder] (no sub-folders), newest first. */
-    suspend fun list(folder: String, kind: RecentKind): PhoneListing = withContext(Dispatchers.IO) {
+    /** The PDF/EPUB files and sub-folders directly inside [folder] (or its sub-folder [dirId]); files newest first. */
+    suspend fun list(
+        folder: String,
+        kind: RecentKind,
+        dirId: String? = null,
+    ): PhoneListing = withContext(Dispatchers.IO) {
         try {
-            query(Uri.parse(folder), kind)?.let { PhoneListing.Ready(selectPhoneFiles(it, kind)) }
-                ?: PhoneListing.Unavailable
+            query(Uri.parse(folder), kind, dirId)?.let { (rows, dirs) ->
+                PhoneListing.Ready(selectPhoneFiles(rows, kind), dirs.sortedBy { it.name.lowercase() })
+            } ?: PhoneListing.Unavailable
         } catch (e: SecurityException) {
             PhoneListing.Unavailable // the permission was taken away
         } catch (e: IllegalArgumentException) {
@@ -116,17 +121,26 @@ class PhoneFolderStore @Inject constructor(
         uri
     }
 
-    private fun query(tree: Uri, kind: RecentKind): List<PhoneFile>? {
-        val rootId = DocumentsContract.getTreeDocumentId(tree)
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId)
+    private fun query(tree: Uri, kind: RecentKind, dirId: String?): Pair<List<PhoneFile>, List<PhoneDir>>? {
+        val parent = dirId ?: DocumentsContract.getTreeDocumentId(tree)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
         return context.contentResolver.query(children, COLUMNS, null, null, null)?.use { c ->
-            buildList {
-                while (c.moveToNext()) rowOf(c, tree, kind)?.let { add(it) }
+            val files = mutableListOf<PhoneFile>()
+            val dirs = mutableListOf<PhoneDir>()
+            while (c.moveToNext()) {
+                val mime = c.getString(c.getColumnIndexOrThrow(DOC_MIME))
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    val id = c.getString(c.getColumnIndexOrThrow(DOC_ID))
+                    dirs.add(PhoneDir(id, c.getString(c.getColumnIndexOrThrow(DOC_NAME)).orEmpty()))
+                } else {
+                    rowOf(c, tree, kind)?.let { files.add(it) }
+                }
             }
+            files to dirs
         }
     }
 
-    /** One folder entry as a [PhoneFile]; null = not a [kind] file (a sub-folder, another type). */
+    /** One folder entry as a [PhoneFile]; null = not a [kind] file. */
     private fun rowOf(c: Cursor, tree: Uri, kind: RecentKind): PhoneFile? {
         val name = c.getString(c.getColumnIndexOrThrow(DOC_NAME))
         val mime = c.getString(c.getColumnIndexOrThrow(DOC_MIME))

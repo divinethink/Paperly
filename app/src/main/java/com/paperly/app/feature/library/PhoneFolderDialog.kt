@@ -61,7 +61,10 @@ internal fun PhoneFolderDialog(kind: RecentKind, onOpenReader: (String) -> Unit,
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) viewModel.addFolder(tree)
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = { if (!viewModel.up()) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 PhoneTopBar(onDismiss)
@@ -136,14 +139,14 @@ private fun PhoneBody(ui: PhoneUi, kind: RecentKind, viewModel: PhoneFolderViewM
             )
             else -> {
                 CurrentFolderCard(current, onChange = { showFolders = true })
-                FileArea(ui, kind, onOpen)
+                FileArea(ui, kind, viewModel, onOpen)
             }
         }
     }
 }
 
 @Composable
-private fun FileArea(ui: PhoneUi, kind: RecentKind, onOpen: (PhoneFile) -> Unit) {
+private fun FileArea(ui: PhoneUi, kind: RecentKind, viewModel: PhoneFolderViewModel, onOpen: (PhoneFile) -> Unit) {
     when (val files = ui.files) {
         PhoneFiles.NoFolder -> Unit
         PhoneFiles.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -151,7 +154,11 @@ private fun FileArea(ui: PhoneUi, kind: RecentKind, onOpen: (PhoneFile) -> Unit)
         }
         PhoneFiles.Unavailable -> Note(R.string.phone_folder_gone)
         is PhoneFiles.Ready ->
-            if (files.files.isEmpty()) Note(kind.emptyRes()) else FileList(files.files, ui.opening, onOpen)
+            if (files.files.isEmpty() && files.dirs.isEmpty() && ui.path.isEmpty()) {
+                Note(kind.emptyRes())
+            } else {
+                FileList(files, ui, viewModel::enter, viewModel::up, onOpen)
+            }
     }
 }
 

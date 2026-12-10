@@ -9,6 +9,7 @@ import com.paperly.app.core.file.QuickStage
 import com.paperly.app.core.file.QuickViewStore
 import com.paperly.app.core.file.RecentKind
 import com.paperly.app.data.phone.MAX_PHONE_FOLDERS
+import com.paperly.app.data.phone.PhoneDir
 import com.paperly.app.data.phone.PhoneFile
 import com.paperly.app.data.phone.PhoneFolder
 import com.paperly.app.data.phone.PhoneFolderStore
@@ -27,7 +28,7 @@ import kotlinx.coroutines.launch
 sealed interface PhoneFiles {
     data object NoFolder : PhoneFiles
     data object Loading : PhoneFiles
-    data class Ready(val files: List<PhoneFile>) : PhoneFiles
+    data class Ready(val files: List<PhoneFile>, val dirs: List<PhoneDir> = emptyList()) : PhoneFiles
     data object Unavailable : PhoneFiles
 }
 
@@ -40,6 +41,8 @@ data class PhoneUi(
     val folders: List<PhoneFolder> = emptyList(),
     val selected: String? = null,
     val files: PhoneFiles = PhoneFiles.NoFolder,
+    /** Sub-folders entered so far inside [selected] (empty = the folder itself). */
+    val path: List<PhoneDir> = emptyList(),
     /** Where the system folder picker opens (the last folder), null = its default. */
     val pickerStart: Uri? = null,
     val opening: Boolean = false,
@@ -96,7 +99,15 @@ class PhoneFolderViewModel @Inject constructor(
             store.remove(uri)
             val folders = store.folders.first()
             val next = store.last.first()
-            state.update { it.copy(folders = folders, message = null, selected = null, files = PhoneFiles.NoFolder) }
+            state.update {
+                it.copy(
+                    folders = folders,
+                    message = null,
+                    selected = null,
+                    path = emptyList(),
+                    files = PhoneFiles.NoFolder,
+                )
+            }
             if (next != null) show(next)
         }
     }
@@ -116,12 +127,35 @@ class PhoneFolderViewModel @Inject constructor(
         }
     }
 
+    /** Goes into the sub-folder [dir]. */
+    fun enter(dir: PhoneDir) {
+        val uri = state.value.selected ?: return
+        load(uri, state.value.path + dir)
+    }
+
+    /** One step up; false = already at the top (nothing done). */
+    fun up(): Boolean {
+        val uri = state.value.selected ?: return false
+        val path = state.value.path
+        if (path.isEmpty()) return false
+        load(uri, path.dropLast(1))
+        return true
+    }
+
     private fun show(uri: String) {
+        state.update { it.copy(pickerStart = store.pickerStart(uri)) }
+        load(uri, emptyList())
+    }
+
+    private fun load(uri: String, path: List<PhoneDir>) {
         loading?.cancel()
-        state.update { it.copy(selected = uri, files = PhoneFiles.Loading, pickerStart = store.pickerStart(uri)) }
+        state.update { it.copy(selected = uri, path = path, files = PhoneFiles.Loading) }
         loading = viewModelScope.launch {
-            val listing = store.list(uri, kind)
-            val files = if (listing is PhoneListing.Ready) PhoneFiles.Ready(listing.files) else PhoneFiles.Unavailable
+            val listing = store.list(uri, kind, path.lastOrNull()?.docId)
+            val files = when (listing) {
+                is PhoneListing.Ready -> PhoneFiles.Ready(listing.files, listing.dirs)
+                PhoneListing.Unavailable -> PhoneFiles.Unavailable
+            }
             state.update { it.copy(files = files) }
         }
     }

@@ -13,12 +13,15 @@ private const val FOLDER_SEPARATOR = '\n'
 /** One PDF/EPUB found in a folder: [uri] is a document URI inside the chosen tree. */
 data class PhoneFile(val uri: String, val name: String, val mime: String?, val modified: Long, val size: Long)
 
+/** A sub-folder inside the chosen folder: [docId] is its document id in the tree. */
+data class PhoneDir(val docId: String, val name: String)
+
 /** A folder chosen once through the system picker; [label] is a short readable path. */
 data class PhoneFolder(val uri: String, val label: String)
 
 /** What a folder holds right now: the files, or "not available" (removed, permission taken away, unreadable). */
 sealed interface PhoneListing {
-    data class Ready(val files: List<PhoneFile>) : PhoneListing
+    data class Ready(val files: List<PhoneFile>, val dirs: List<PhoneDir> = emptyList()) : PhoneListing
     data object Unavailable : PhoneListing
 }
 

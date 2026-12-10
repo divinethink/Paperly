@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,13 +31,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.paperly.app.R
 import com.paperly.app.core.ui.icons.ArticleGlyph
+import com.paperly.app.core.ui.icons.FolderGlyph
+import com.paperly.app.data.phone.PhoneDir
 import com.paperly.app.data.phone.PhoneFile
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun FileList(files: List<PhoneFile>, opening: Boolean, onOpen: (PhoneFile) -> Unit) {
+internal fun FileList(
+    listing: PhoneFiles.Ready,
+    ui: PhoneUi,
+    onEnter: (PhoneDir) -> Unit,
+    onUp: () -> Boolean,
+    onOpen: (PhoneFile) -> Unit,
+) {
     LazyColumn(Modifier.fillMaxSize()) {
+        if (ui.path.isNotEmpty()) {
+            item(key = "up") { UpRow(ui.path.joinToString(" / ") { it.name }) { onUp() } }
+        }
+        items(listing.dirs, key = { "d:" + it.docId }) { dir ->
+            DirRow(dir) { onEnter(dir) }
+            Divider()
+        }
         item {
             Text(
                 stringResource(R.string.phone_sort_hint),
@@ -44,13 +61,49 @@ internal fun FileList(files: List<PhoneFile>, opening: Boolean, onOpen: (PhoneFi
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        items(files, key = { it.uri }) { file ->
-            FileRow(file, opening, onOpen)
-            Box(
-                Modifier.fillMaxWidth().padding(start = 72.dp, end = 16.dp).height(1.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            )
+        items(listing.files, key = { it.uri }) { file ->
+            FileRow(file, ui.opening, onOpen)
+            Divider()
         }
+    }
+}
+
+@Composable
+private fun Divider() {
+    Box(
+        Modifier.fillMaxWidth().padding(start = 72.dp, end = 16.dp).height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+    )
+}
+
+@Composable
+private fun UpRow(path: String, onUp: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onUp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.phone_up_folder))
+        Text(path, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun DirRow(dir: PhoneDir, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(FolderGlyph, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Text(dir.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
