@@ -3,7 +3,7 @@ package com.paperly.app.data.librarysync
 import com.paperly.app.core.file.SAFE_DOCUMENT_ID
 import com.paperly.app.core.model.DocumentType
 import com.paperly.app.domain.sync.CloudBook
-import com.paperly.app.domain.sync.CloudListing
+import com.paperly.app.domain.sync.LibraryListing
 import com.paperly.app.domain.sync.RemoteResult
 import org.json.JSONException
 import org.json.JSONObject
@@ -13,8 +13,8 @@ private val SHA256_HEX = Regex("[0-9a-f]{64}")
 private val SAFE_FILE_ID = Regex("[A-Za-z0-9_-]{1,200}")
 
 /** Reads the whole folder (blocking; run on Dispatchers.IO). Files that are not Paperly books are skipped. */
-internal fun listBooks(api: LibraryDriveApi, token: String): CloudListing {
-    val folder = api.findFolder(token) ?: return CloudListing(RemoteResult.OK)
+internal fun listBooks(api: LibraryDriveApi, token: String): LibraryListing {
+    val folder = api.findFolder(token) ?: return LibraryListing(RemoteResult.OK)
     val books = LinkedHashMap<String, CloudBook>()
     var pageToken: String? = null
     var pages = 0
@@ -24,7 +24,7 @@ internal fun listBooks(api: LibraryDriveApi, token: String): CloudListing {
         pageToken = page.next
         pages++
     } while (pageToken != null && pages < MAX_PAGES)
-    return CloudListing(RemoteResult.OK, books.values.toList(), complete = pageToken == null)
+    return LibraryListing(RemoteResult.OK, books.values.toList(), complete = pageToken == null)
 }
 
 private fun bookOf(listed: ListedFile): CloudBook? {

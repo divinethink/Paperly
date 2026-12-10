@@ -8,7 +8,7 @@ import androidx.room.Room
 import com.paperly.app.core.database.DocumentEntity
 import com.paperly.app.core.database.PaperlyDatabase
 import com.paperly.app.domain.sync.CloudBook
-import com.paperly.app.domain.sync.CloudListing
+import com.paperly.app.domain.sync.LibraryListing
 import com.paperly.app.domain.sync.RemoteResult
 import java.io.File
 import java.security.MessageDigest
@@ -71,7 +71,7 @@ class LibraryFilePullStepTest {
     }
 
     private fun list(vararg books: CloudBook, complete: Boolean = true) {
-        cloud.listing = CloudListing(RemoteResult.OK, books.toList(), complete)
+        cloud.listing = LibraryListing(RemoteResult.OK, books.toList(), complete)
     }
 
     private suspend fun switchOn() = settings.edit { it[SyncPrefs.LIBRARY_FILES] = true }

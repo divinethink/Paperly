@@ -16,7 +16,7 @@ class CloudBook(
  * The cloud's books. [complete] = the whole folder was read; only then may a book missing from [books] be taken as
  * deleted. A folder that does not exist (yet) is OK with no books and not complete.
  */
-class CloudListing(
+class LibraryListing(
     val result: RemoteResult,
     val books: List<CloudBook> = emptyList(),
     val complete: Boolean = false,
@@ -37,7 +37,7 @@ interface LibraryCloudFiles {
     suspend fun delete(documentId: String): RemoteResult
 
     /** Every book in the cloud. */
-    suspend fun list(): CloudListing
+    suspend fun list(): LibraryListing
 
     /** Downloads [book] into [target]; a checksum mismatch discards it and returns Retry. */
     suspend fun download(book: CloudBook, target: DownloadTarget): FileSyncResult

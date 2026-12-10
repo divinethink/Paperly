@@ -1,11 +1,11 @@
 package com.paperly.app.data.sync
 
 import com.paperly.app.domain.sync.CloudBook
-import com.paperly.app.domain.sync.CloudListing
 import com.paperly.app.domain.sync.CloudMarks
 import com.paperly.app.domain.sync.DownloadTarget
 import com.paperly.app.domain.sync.FileSyncResult
 import com.paperly.app.domain.sync.LibraryCloudFiles
+import com.paperly.app.domain.sync.LibraryListing
 import com.paperly.app.domain.sync.RemoteResult
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -15,7 +15,7 @@ internal class FakeLibraryCloudFiles(var result: RemoteResult = RemoteResult.OK)
     val puts = mutableListOf<String>()
     val deletes = mutableListOf<String>()
     val markPuts = mutableListOf<String>()
-    var listing = CloudListing(RemoteResult.OK)
+    var listing = LibraryListing(RemoteResult.OK)
     val contents = mutableMapOf<String, ByteArray>()
     val marks = mutableMapOf<String, String>()
 
@@ -29,7 +29,7 @@ internal class FakeLibraryCloudFiles(var result: RemoteResult = RemoteResult.OK)
         return result
     }
 
-    override suspend fun list(): CloudListing = listing
+    override suspend fun list(): LibraryListing = listing
 
     override suspend fun download(book: CloudBook, target: DownloadTarget): FileSyncResult {
         val bytes = contents[book.fileId] ?: return FileSyncResult.NotFound

@@ -4,10 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.paperly.app.core.database.DocumentEntity
 import com.paperly.app.domain.sync.CloudBook
-import com.paperly.app.domain.sync.CloudListing
 import com.paperly.app.domain.sync.DownloadTarget
 import com.paperly.app.domain.sync.FileSyncResult
 import com.paperly.app.domain.sync.LibraryCloudFiles
+import com.paperly.app.domain.sync.LibraryListing
 import com.paperly.app.domain.sync.RemoteResult
 import com.paperly.app.domain.sync.SyncQueue
 import java.util.UUID
@@ -43,7 +43,7 @@ class LibraryFilePullStep @Inject constructor(
         }
     }
 
-    private suspend fun sync(uid: String, listing: CloudListing): Boolean {
+    private suspend fun sync(uid: String, listing: LibraryListing): Boolean {
         val known = base.all(uid)
         for (book in listing.books) {
             if (!handle(book, known[book.documentId])) return false

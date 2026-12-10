@@ -10,11 +10,11 @@ import com.paperly.app.data.sync.drive.digestOf
 import com.paperly.app.data.sync.drive.io
 import com.paperly.app.domain.auth.DriveToken
 import com.paperly.app.domain.sync.CloudBook
-import com.paperly.app.domain.sync.CloudListing
 import com.paperly.app.domain.sync.CloudMarks
 import com.paperly.app.domain.sync.DownloadTarget
 import com.paperly.app.domain.sync.FileSyncResult
 import com.paperly.app.domain.sync.LibraryCloudFiles
+import com.paperly.app.domain.sync.LibraryListing
 import com.paperly.app.domain.sync.RemoteResult
 import dagger.Binds
 import dagger.Module
@@ -64,13 +64,13 @@ class LibraryDriveStore @Inject constructor(
         }
     }
 
-    override suspend fun list(): CloudListing {
-        var listing = CloudListing(RemoteResult.OK)
+    override suspend fun list(): LibraryListing {
+        var listing = LibraryListing(RemoteResult.OK)
         val result = withToken { token ->
             listing = io { listBooks(api, token) }
             RemoteResult.OK
         }
-        return if (result == RemoteResult.OK) listing else CloudListing(result)
+        return if (result == RemoteResult.OK) listing else LibraryListing(result)
     }
 
     override suspend fun download(book: CloudBook, target: DownloadTarget): FileSyncResult {
