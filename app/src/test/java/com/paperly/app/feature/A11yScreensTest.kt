@@ -30,7 +30,7 @@ class A11yScreensTest {
             PaperlyTheme {
                 EpubTopBar(
                     bar = EpubBarState(canSearch = true, bookmarked = false),
-                    actions = EpubBarActions({}, {}, {}, {}, {}, {}, {}),
+                    actions = EpubBarActions({}, {}, {}, {}, {}, {}),
                 )
             }
         }

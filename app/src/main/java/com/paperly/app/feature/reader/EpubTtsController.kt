@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.readium.navigator.media.tts.AndroidTtsNavigator
 import org.readium.navigator.media.tts.AndroidTtsNavigatorFactory
+import org.readium.navigator.media.tts.TtsNavigator
 import org.readium.navigator.media.tts.android.AndroidTtsPreferences
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
@@ -46,23 +47,28 @@ internal class EpubTtsController(
     val spoken: StateFlow<Locator?> = _spoken.asStateFlow()
     private var navigator: AndroidTtsNavigator? = null
     private var watching: Job? = null
+    private var starting = false
 
-    private val listener = object : AndroidTtsNavigator.Listener {
-        override fun onStopRequested() = stop()
-    }
+    private val listener = object : TtsNavigator.Listener {}
 
     fun start(from: Locator?) {
-        if (navigator != null) return
-        val speed = settings.speed.value
-        val created = AndroidTtsNavigatorFactory(application, publication)?.let { factory ->
-            runCatching {
-                factory.createNavigator(listener, from, AndroidTtsPreferences(speed = speed.toDouble()))
-            }.getOrNull()
+        if (navigator != null || starting) return
+        starting = true
+        scope.launch {
+            val speed = settings.speed.value
+            val created = AndroidTtsNavigatorFactory(application, publication)?.let { factory ->
+                factory.createNavigator(listener, from, AndroidTtsPreferences(speed = speed.toDouble())).getOrNull()
+            }
+            starting = false
+            if (created == null) {
+                _ui.value = TtsUi(active = true, speed = speed, problem = TtsProblem.UNSUPPORTED)
+            } else {
+                begin(created, speed)
+            }
         }
-        if (created == null) {
-            _ui.value = TtsUi(active = true, speed = speed, problem = TtsProblem.UNSUPPORTED)
-            return
-        }
+    }
+
+    private fun begin(created: AndroidTtsNavigator, speed: Float) {
         navigator = created
         _ui.value = TtsUi(active = true, playing = true, speed = speed)
         watching = scope.launch {

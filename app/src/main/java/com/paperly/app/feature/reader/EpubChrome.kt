@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -68,7 +67,6 @@ internal class EpubBarActions(
     val onSearch: () -> Unit,
     val onAnnotate: () -> Unit,
     val onSettings: () -> Unit,
-    val onListen: () -> Unit,
 )
 
 /** Overlay bar (toggling it never reflows the book): Back, Contents ... Search, Bookmark, Settings. */
@@ -99,9 +97,6 @@ internal fun EpubTopBar(
             IconButton(onClick = actions.onSearch) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.epub_search))
             }
-        }
-        IconButton(onClick = actions.onListen) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.tts_listen))
         }
         IconToggleButton(
             checked = bar.annotating,

@@ -3,7 +3,11 @@ package com.paperly.app.feature.reader
 import android.app.Application
 import android.content.Intent
 import android.speech.tts.TextToSpeech
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +44,7 @@ import com.paperly.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 
 private const val TTS_GROUP = "tts"
@@ -136,5 +142,28 @@ private fun TtsProblemRow(problem: TtsProblem, modifier: Modifier) {
                 runCatching { context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
             }) { Text(stringResource(R.string.tts_install_voice)) }
         }
+    }
+}
+
+/** Bottom of the page: the read-aloud controls (while open) above the bottom bar (while the bars show). */
+@Composable
+internal fun EpubBottomArea(
+    showBars: Boolean,
+    tts: EpubTtsController?,
+    modifier: Modifier,
+    bottomBar: @Composable () -> Unit,
+) {
+    val listening by (tts?.ui ?: IDLE_TTS).collectAsStateWithLifecycle()
+    Column(modifier) {
+        if (tts != null && listening.active) EpubTtsBar(listening, tts, showBars)
+        AnimatedVisibility(showBars, enter = fadeIn(), exit = fadeOut()) { bottomBar() }
+    }
+}
+
+/** Top-bar entry that starts reading aloud from the current page. */
+@Composable
+internal fun ListenButton(tts: EpubTtsController?, position: Locator?) {
+    IconButton(onClick = { tts?.start(position) }) {
+        Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.tts_listen))
     }
 }

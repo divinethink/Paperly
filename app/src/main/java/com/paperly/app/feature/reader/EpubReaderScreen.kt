@@ -109,7 +109,6 @@ private fun EpubReaderScreen(
             onSearch = { showSearch = true },
             onAnnotate = viewModel.annotations::toggleMode,
             onSettings = { showSettings = true },
-            onListen = { tts?.start(position) },
         )
         // The bars stay while searching (like the PDF reader); the search bar sits right under the top bar.
         val showBars = barsVisible || showSearch
@@ -117,6 +116,7 @@ private fun EpubReaderScreen(
             val bar = EpubBarState(state.searchable, bookmarked, title = state.title)
             Column {
                 EpubTopOverlay(bar, actions, viewModel.annotations) {
+                    ListenButton(tts, position)
                     if (viewModel.isQuick) EpubQuickMenu(viewModel)
                 }
                 if (showSearch) EpubSearchEntry(viewModel) { showSearch = false }
@@ -129,21 +129,6 @@ private fun EpubReaderScreen(
         EpubSettingsPage(showSettings, settingsViewModel) { showSettings = false }
     }
     EpubAnnotationHost(editor, viewModel.annotations)
-}
-
-/** Bottom of the page: the read-aloud controls (while open) above the bottom bar (while the bars show). */
-@Composable
-private fun EpubBottomArea(
-    showBars: Boolean,
-    tts: EpubTtsController?,
-    modifier: Modifier,
-    bottomBar: @Composable () -> Unit,
-) {
-    val listening by (tts?.ui ?: IDLE_TTS).collectAsStateWithLifecycle()
-    Column(modifier) {
-        if (tts != null && listening.active) EpubTtsBar(listening, tts, showBars)
-        AnimatedVisibility(showBars, enter = fadeIn(), exit = fadeOut()) { bottomBar() }
-    }
 }
 
 /** The book page with its popups, search highlights, pinch badge and tap handling. */
