@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -82,8 +83,6 @@ private fun EpubReaderScreen(
     val position by viewModel.position.collectAsStateWithLifecycle()
     val editor by viewModel.annotations.editor.collectAsStateWithLifecycle()
     val minutesLeft = rememberMinutesLeft(position, pace)
-    val pinch = rememberEpubPinch(settingsViewModel)
-    val selection = remember { EpubSelectionTracker() }
     // While the fingers are down only the % badge changes; the book gets the new size once, after the save.
     val prefs = typography.toReadium(theme, isSystemInDarkTheme())
     val toc = remember(state.publication) { state.publication?.let { flattenToc(it.tableOfContents) }.orEmpty() }
@@ -94,15 +93,13 @@ private fun EpubReaderScreen(
     var barsVisible by rememberSaveable { mutableStateOf(state.publication == null) }
     EpubSystemBars(barsVisible || showSearch)
     val leave = rememberEpubQuickExit(viewModel, onBack)
+    val tts = rememberEpubTts(state.publication)
     FlushOnPause(viewModel::flushProgress)
     Box(Modifier.fillMaxSize()) {
         if (state.publication == null) {
             Text(stringResource(R.string.reader_epub_failed))
         } else {
-            EpubBookView(state, viewModel, prefs, selection, pinch)
-            EpubSearchHighlights(viewModel, prefs.theme == Theme.DARK)
-            PopupDismissEffects(viewModel.annotations, position) { barsVisible = !barsVisible }
-            PinchBadge(pinch, Modifier.align(Alignment.Center))
+            EpubPageContent(state, viewModel, prefs, tts) { barsVisible = !barsVisible }
         }
         EpubFullPageHints(barsVisible, bookmarked)
         val actions = EpubBarActions(
@@ -112,6 +109,7 @@ private fun EpubReaderScreen(
             onSearch = { showSearch = true },
             onAnnotate = viewModel.annotations::toggleMode,
             onSettings = { showSettings = true },
+            onListen = { tts?.start(position) },
         )
         // The bars stay while searching (like the PDF reader); the search bar sits right under the top bar.
         val showBars = barsVisible || showSearch
@@ -124,13 +122,46 @@ private fun EpubReaderScreen(
                 if (showSearch) EpubSearchEntry(viewModel) { showSearch = false }
             }
         }
-        AnimatedVisibility(showBars, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
+        EpubBottomArea(showBars, tts, Modifier.align(Alignment.BottomStart)) {
             EpubBottomBar(position, minutesLeft, state.publication)
         }
         EpubContentsPage(showContents, toc, viewModel) { showContents = false }
         EpubSettingsPage(showSettings, settingsViewModel) { showSettings = false }
     }
     EpubAnnotationHost(editor, viewModel.annotations)
+}
+
+/** Bottom of the page: the read-aloud controls (while open) above the bottom bar (while the bars show). */
+@Composable
+private fun EpubBottomArea(
+    showBars: Boolean,
+    tts: EpubTtsController?,
+    modifier: Modifier,
+    bottomBar: @Composable () -> Unit,
+) {
+    val listening by (tts?.ui ?: IDLE_TTS).collectAsStateWithLifecycle()
+    Column(modifier) {
+        if (tts != null && listening.active) EpubTtsBar(listening, tts, showBars)
+        AnimatedVisibility(showBars, enter = fadeIn(), exit = fadeOut()) { bottomBar() }
+    }
+}
+
+/** The book page with its popups, search highlights, pinch badge and tap handling. */
+@Composable
+private fun BoxScope.EpubPageContent(
+    state: EpubUiState,
+    viewModel: EpubReaderViewModel,
+    prefs: EpubPreferences,
+    tts: EpubTtsController?,
+    onToggleBars: () -> Unit,
+) {
+    val position by viewModel.position.collectAsStateWithLifecycle()
+    val pinch = rememberEpubPinch(hiltViewModel())
+    val selection = remember { EpubSelectionTracker() }
+    EpubBookView(state, viewModel, prefs, selection, pinch)
+    EpubSearchHighlights(viewModel, prefs.theme == Theme.DARK)
+    PopupDismissEffects(viewModel.annotations, position, tts, onToggleBars)
+    PinchBadge(pinch, Modifier.align(Alignment.Center))
 }
 
 /** The Readium page view plus its mark popups; the frame around it already keeps the system-bar room. */
@@ -154,9 +185,16 @@ private fun EpubBookView(
 
 /** A tap elsewhere or a page move closes the mark popup; a tap that only closed it does not also hide the bars. */
 @Composable
-private fun PopupDismissEffects(annotations: EpubAnnotationController, page: Any?, onToggleBars: () -> Unit) {
+private fun PopupDismissEffects(
+    annotations: EpubAnnotationController,
+    page: Any?,
+    tts: EpubTtsController?,
+    onToggleBars: () -> Unit,
+) {
     val comfort by hiltViewModel<ReaderComfortViewModel>().comfort.collectAsStateWithLifecycle()
-    EpubVolumeKeyEffect(comfort.volumeKeyTurn)
+    val listening by (tts?.ui ?: IDLE_TTS).collectAsStateWithLifecycle()
+    // While listening the volume keys change the volume (no page turn).
+    EpubVolumeKeyEffect(comfort.volumeKeyTurn && !listening.active)
     EpubTapEffect(comfort.edgeTapTurn) { if (!annotations.dismissTap()) onToggleBars() }
     LaunchedEffect(page) { annotations.dismissTap() }
 }

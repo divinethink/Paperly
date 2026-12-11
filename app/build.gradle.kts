@@ -109,6 +109,7 @@ dependencies {
     implementation(libs.readium.shared) // P3-A spike: EPUB engine candidate (BSD-3)
     implementation(libs.readium.streamer)
     implementation(libs.readium.navigator)
+    implementation(libs.readium.navigator.media.tts) // EPUB read-aloud (same Readium version; foreground only)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(platform(libs.firebase.bom))

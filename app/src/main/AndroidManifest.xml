@@ -8,6 +8,13 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
 
+    <!-- Lets the read-aloud feature see the phone's text-to-speech engine (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".PaperlyApp"
         android:allowBackup="false"

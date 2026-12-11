@@ -430,6 +430,16 @@
     <string name="epub_toc_collapse">Collapse</string>
     <string name="epub_bookmark_add">Add bookmark</string>
     <string name="epub_bookmark_remove">Remove bookmark</string>
+    <string name="tts_listen">Listen</string>
+    <string name="tts_play">Play</string>
+    <string name="tts_pause">Pause</string>
+    <string name="tts_previous">Previous sentence</string>
+    <string name="tts_next">Next sentence</string>
+    <string name="tts_speed">Reading speed</string>
+    <string name="tts_close">Stop listening</string>
+    <string name="tts_unavailable">This book cannot be read aloud.</string>
+    <string name="tts_error">Could not read aloud. The voice may be missing on this phone.</string>
+    <string name="tts_install_voice">Install voice</string>
     <string name="epub_search">Search in book</string>
     <string name="epub_search_hint">Search</string>
     <string name="epub_search_empty">No results</string>
