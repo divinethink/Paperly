@@ -8,8 +8,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -31,7 +29,6 @@ private const val EXTRA_PLAYING = "playing"
  */
 class TtsPlaybackService : Service() {
     private var session: MediaSession? = null
-    private var focus: AudioFocusRequest? = null
     private var noisy: BroadcastReceiver? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -87,36 +84,9 @@ class TtsPlaybackService : Service() {
             ttsNotification(this, current, title, playing),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
-        if (playing) takeFocus() else releaseFocus()
-    }
-
-    // A call or another player takes the sound: pause instead of talking over it.
-    private fun takeFocus() {
-        if (focus != null) return
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener { change ->
-                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                    TtsRemote.control?.pause()
-                }
-            }
-            .build()
-        getSystemService(AudioManager::class.java).requestAudioFocus(request)
-        focus = request
-    }
-
-    private fun releaseFocus() {
-        val request = focus ?: return
-        getSystemService(AudioManager::class.java).abandonAudioFocusRequest(request)
-        focus = null
     }
 
     override fun onDestroy() {
-        releaseFocus()
         noisy?.let { unregisterReceiver(it) }
         noisy = null
         session?.release()
