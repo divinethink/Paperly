@@ -49,7 +49,9 @@ internal class EpubTtsController(
     private var watching: Job? = null
     private var starting = false
 
-    private val listener = object : TtsNavigator.Listener {}
+    private val listener = object : TtsNavigator.Listener {
+        override fun onStopRequested() = stop()
+    }
 
     fun start(from: Locator?) {
         if (navigator != null || starting) return
