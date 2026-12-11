@@ -109,10 +109,14 @@ internal fun ColumnScope.ComfortRows(
                 onChange(comfort.copy(brightness = it))
             }
         }
+        SliderRow(R.string.reader_extra_dim, comfort.extraDim, 0f, blueLightText(comfort.extraDim)) {
+            onChange(comfort.copy(extraDim = it))
+        }
         SliderRow(R.string.reader_blue_light, comfort.blueLight, 0f, blueLightText(comfort.blueLight)) {
             onChange(comfort.copy(blueLight = it))
         }
         BlueLightScheduleRows(comfort, onChange)
+        SwitchRow(R.string.reader_grayscale, comfort.grayscale) { onChange(comfort.copy(grayscale = it)) }
         SwitchRow(R.string.reader_keep_awake, comfort.keepAwake) { onChange(comfort.copy(keepAwake = it)) }
         SwitchRow(R.string.reader_hide_bars, comfort.hideBars) { onChange(comfort.copy(hideBars = it)) }
         ReadingHabitRows(comfort, onChange, showPaging)

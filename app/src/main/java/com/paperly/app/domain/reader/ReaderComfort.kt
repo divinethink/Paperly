@@ -8,7 +8,8 @@ const val MIN_BRIGHTNESS = 0.05f
  * Reader-wide viewing comfort (PDF and EPUB share it). [brightness] null = follow the system;
  * [blueLight] 0 = off .. 1 = strongest warm tint; [blueLightAuto] limits it to [blueFromHour]..[blueUntilHour]
  * (24-hour clock). [eyeBreak] = a gentle reminder every 20 minutes. [edgeTapTurn]/[volumeKeyTurn] = EPUB page turns.
- * Global, not per-book.
+ * [extraDim] 0 = off .. 1 = darkest black veil over the page (for dimming below the screen's own minimum).
+ * [grayscale] = colour-free, e-ink-like page. Global, not per-book.
  * [menuTipSeen]: the one-time EPUB "tap to show the menu" hint was shown (default true = no flash before load).
  */
 data class ReaderComfort(
@@ -23,10 +24,13 @@ data class ReaderComfort(
     val eyeBreak: Boolean = false,
     val edgeTapTurn: Boolean = true,
     val volumeKeyTurn: Boolean = true,
+    val extraDim: Float = 0f,
+    val grayscale: Boolean = false,
 ) {
     fun clamped(): ReaderComfort = copy(
         brightness = brightness?.coerceIn(MIN_BRIGHTNESS, 1f),
         blueLight = blueLight.coerceIn(0f, 1f),
+        extraDim = extraDim.coerceIn(0f, 1f),
         blueFromHour = blueFromHour.coerceIn(0, LAST_HOUR),
         blueUntilHour = blueUntilHour.coerceIn(0, LAST_HOUR),
     )

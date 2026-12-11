@@ -55,11 +55,14 @@ fun ReaderRoute(
     ReaderComfortEffect(comfort)
     EyeBreakEffect(comfort.eyeBreak)
     Box(Modifier.fillMaxSize()) {
-        when {
-            state.loading -> Unit
-            !state.isEpub -> ReaderScreen(onBack = onBack)
-            else -> EpubPageFrame(pageTheme) { EpubReaderScreen(state, viewModel, onBack) }
+        Box(Modifier.fillMaxSize().grayscaleIf(comfort.grayscale)) {
+            when {
+                state.loading -> Unit
+                !state.isEpub -> ReaderScreen(onBack = onBack)
+                else -> EpubPageFrame(pageTheme) { EpubReaderScreen(state, viewModel, onBack) }
+            }
         }
+        ExtraDimOverlay(comfort)
         BlueLightOverlay(comfort)
         OrientationToggle(Modifier.align(Alignment.BottomEnd))
     }

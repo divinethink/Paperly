@@ -41,6 +41,15 @@ class ReaderComfortTest {
     }
 
     @Test
+    fun extraDimAndGrayscaleDefaultOffAndStayInRange() {
+        val c = ReaderComfort()
+        assertEquals(0f, c.extraDim, 0f)
+        assertEquals(false, c.grayscale)
+        assertEquals(1f, ReaderComfort(extraDim = 3f).clamped().extraDim, 0f)
+        assertEquals(0f, ReaderComfort(extraDim = -1f).clamped().extraDim, 0f)
+    }
+
+    @Test
     fun scheduleOffAlwaysShowsTheTint() {
         val c = ReaderComfort(blueLight = 0.4f)
         assertEquals(0.4f, c.blueLightAt(12), 0f)

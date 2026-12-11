@@ -580,6 +580,8 @@
     <string name="reader_brightness_auto">Use system brightness</string>
     <string name="reader_brightness">Brightness</string>
     <string name="reader_blue_light">Blue-light filter</string>
+    <string name="reader_extra_dim">Extra dim</string>
+    <string name="reader_grayscale">Grayscale (e-ink look)</string>
     <string name="reader_blue_light_off">Off</string>
     <string name="reader_value_percent">%1$d%%</string>
     <string name="reader_blue_light_auto">Blue-light filter only at set hours</string>

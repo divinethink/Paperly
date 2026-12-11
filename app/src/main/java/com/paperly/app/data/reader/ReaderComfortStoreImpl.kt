@@ -41,6 +41,8 @@ class ReaderComfortStoreImpl @Inject constructor(
                 eyeBreak = it[EYE_BREAK_KEY] ?: false,
                 edgeTapTurn = it[EDGE_TAP_KEY] ?: true,
                 volumeKeyTurn = it[VOLUME_KEY] ?: true,
+                extraDim = it[EXTRA_DIM_KEY] ?: 0f,
+                grayscale = it[GRAYSCALE_KEY] ?: false,
             ).clamped()
         }
 
@@ -63,6 +65,8 @@ class ReaderComfortStoreImpl @Inject constructor(
             prefs[EYE_BREAK_KEY] = value.eyeBreak
             prefs[EDGE_TAP_KEY] = value.edgeTapTurn
             prefs[VOLUME_KEY] = value.volumeKeyTurn
+            prefs[EXTRA_DIM_KEY] = value.extraDim
+            prefs[GRAYSCALE_KEY] = value.grayscale
         }
     }
 
@@ -78,6 +82,8 @@ class ReaderComfortStoreImpl @Inject constructor(
         val EYE_BREAK_KEY = booleanPreferencesKey("reader_eye_break")
         val EDGE_TAP_KEY = booleanPreferencesKey("reader_edge_tap")
         val VOLUME_KEY = booleanPreferencesKey("reader_volume_keys")
+        val EXTRA_DIM_KEY = floatPreferencesKey("reader_extra_dim")
+        val GRAYSCALE_KEY = booleanPreferencesKey("reader_grayscale")
     }
 }
 
