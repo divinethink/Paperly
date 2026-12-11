@@ -75,21 +75,26 @@ internal fun ColumnScope.EpubSettingsRows(
     showMode: Boolean,
 ) {
     ModeAndAlignment(typography, showMode, onTypography)
-    BlockLabel(R.string.epub_font)
-    FontRow(typography.font) { onTypography(typography.copy(font = it)) }
-    SettingsCard(Modifier.padding(top = 8.dp)) {
-        StepperRow(R.string.epub_font_size, "%.1f×".format(typography.fontScale)) {
-            onTypography(typography.stepScale(it))
+    val title = if (showMode) R.string.epub_text_group else R.string.epub_text_group_short
+    CollapsibleGroup(title, "${stringResource(fontName(typography.font))} · %.1f×".format(typography.fontScale)) {
+        BlockLabel(R.string.epub_font)
+        FontRow(typography.font) { onTypography(typography.copy(font = it)) }
+        SettingsCard(Modifier.padding(top = 8.dp)) {
+            StepperRow(R.string.epub_font_size, "%.1f×".format(typography.fontScale)) {
+                onTypography(typography.stepScale(it))
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            StepperRow(R.string.epub_line_spacing, "%.1f".format(typography.lineSpacing)) {
+                onTypography(typography.stepLine(it))
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            StepperRow(R.string.epub_margin, "%.2f×".format(typography.margin)) {
+                onTypography(typography.stepMargin(it))
+            }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        StepperRow(R.string.epub_line_spacing, "%.1f".format(typography.lineSpacing)) {
-            onTypography(typography.stepLine(it))
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        StepperRow(R.string.epub_margin, "%.2f×".format(typography.margin)) { onTypography(typography.stepMargin(it)) }
+        // Paragraph gap, indent and hyphenation are Readium (EPUB) settings; the PDF reflow view does not use them.
+        if (showMode) ParagraphSettings(typography, onTypography)
     }
-    // Paragraph gap, indent and hyphenation are Readium (EPUB) settings; the PDF reflow view does not use them.
-    if (showMode) ParagraphSettings(typography, onTypography)
     BlockLabel(R.string.reader_theme)
     ThemeRow(theme, onTheme)
 }
@@ -164,7 +169,7 @@ private fun previewFamily(font: EpubFont, assets: AssetManager): FontFamily = wh
     else -> FontFamily.Serif
 }
 
-private fun fontName(font: EpubFont): Int = when (font) {
+internal fun fontName(font: EpubFont): Int = when (font) {
     EpubFont.SERIF -> R.string.epub_font_serif
     EpubFont.SANS -> R.string.epub_font_sans
     EpubFont.HIND_SILIGURI -> R.string.epub_font_hind_siliguri

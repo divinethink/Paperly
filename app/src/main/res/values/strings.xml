@@ -465,6 +465,8 @@
     <string name="reader_ocr_original_failed">Could not show the original page.</string>
     <string name="reader_ocr_original_desc">Original page %1$d</string>
     <string name="epub_font">Font</string>
+    <string name="epub_text_group">Font, size and paragraph</string>
+    <string name="epub_text_group_short">Font and size</string>
     <string name="epub_font_serif">Serif</string>
     <string name="epub_font_sans">Sans</string>
     <string name="epub_font_hind_siliguri" translatable="false">Hind</string>
