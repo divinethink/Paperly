@@ -84,6 +84,7 @@ internal fun SelectionToolbar(
                 IconAction(R.drawable.ic_mark_note, R.string.reader_annotation_note) {
                     actions.onMark(AnnotationType.NOTE)
                 }
+                actions.onLookUp?.let { IconAction(R.drawable.ic_mark_lookup, R.string.reader_select_lookup, it) }
                 IconAction(actions.last.icon, actions.last.label, actions.onCopy)
             }
         },

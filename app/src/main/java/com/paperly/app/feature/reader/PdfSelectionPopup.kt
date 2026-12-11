@@ -51,7 +51,10 @@ internal class SelectionActions(
     val types: List<AnnotationType> = MARK_TYPES,
     /** The last button of the bar ([onCopy] runs it): Copy for selected text, Delete for a picked mark. */
     val last: BarAction = BarAction.Copy,
-)
+) {
+    /** Set only where the selection is real text: sends it to a dictionary or translate app; no button when null. */
+    var onLookUp: (() -> Unit)? = null
+}
 
 /** Icon and spoken label (no visible text) of a bar button. */
 internal class BarAction(@DrawableRes val icon: Int, @StringRes val label: Int) {
@@ -134,6 +137,7 @@ private fun selectionActions(
             ctx.viewModel.textSelect.clear()
         }
     }
+    val text = ctx.picked.text
     return SelectionActions(
         onColor = { type, color ->
             controller.setStyle(ctx.tools.lookFor(type).copy(color = color))
@@ -149,7 +153,14 @@ private fun selectionActions(
             ctx.viewModel.textSelect.clear()
         },
         types = types,
-    )
+    ).apply {
+        if (text.isNotBlank()) {
+            onLookUp = {
+                lookUp(ctx.context, text)
+                ctx.viewModel.textSelect.clear()
+            }
+        }
+    }
 }
 
 /** The tool the dot/panel stand for when no mark is picked: the last one used (a Note has no colour: Highlight). */

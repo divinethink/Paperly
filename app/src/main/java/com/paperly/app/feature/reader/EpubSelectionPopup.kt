@@ -112,7 +112,7 @@ internal fun EpubSelectionPopup(tracker: EpubSelectionTracker, annotations: Epub
         onStroke = { type, stroke -> annotations.setStyle(tools.lookFor(type).copy(stroke = stroke)) },
         onMark = { type -> finish { annotations.markSelection(sel.locatorJson, type) } },
         onCopy = { finish { copyText(activity, sel.text) } },
-    )
+    ).apply { onLookUp = { finish { lookUp(activity, sel.text) } } }
     val looks = ToolLooks(toolInUse(current), tools)
     SelectionToolbar(looks, null, actions) { bar, area -> epubPlacement(sel.anchor, bar, area, gap, safe) }
 }
