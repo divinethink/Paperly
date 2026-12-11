@@ -9,22 +9,26 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
@@ -101,33 +106,54 @@ private fun FollowSpokenSentence(controller: EpubTtsController) {
     }
 }
 
-/** Control row above the bottom bar: previous, play/pause, next, speed, close. */
+/** Control card above the bottom bar: speed, previous, play/pause, next, close. */
 @Composable
 internal fun EpubTtsBar(ui: TtsUi, controller: EpubTtsController, barsVisible: Boolean, modifier: Modifier = Modifier) {
-    val base = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
-    Row(
-        // the system navigation bar is already cleared by the bottom bar when that one is showing
-        if (barsVisible) base else base.navigationBarsPadding(),
-        verticalAlignment = Alignment.CenterVertically,
+    // the system navigation bar is already cleared by the bottom bar when that one is showing
+    val inset = if (barsVisible) Modifier else Modifier.navigationBarsPadding()
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 6.dp,
     ) {
-        if (ui.problem != null) {
-            TtsProblemRow(ui.problem, Modifier.weight(1f))
-        } else {
-            IconButton(onClick = controller::previous) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.tts_previous))
+        Row(
+            inset.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (ui.problem != null) {
+                TtsProblemRow(ui.problem, Modifier.weight(1f))
+            } else {
+                TtsControls(ui, controller, Modifier.weight(1f))
             }
-            Button(onClick = controller::toggle) {
-                Text(stringResource(if (ui.playing) R.string.tts_pause else R.string.tts_play))
+            IconButton(onClick = controller::stop) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.tts_close))
             }
-            IconButton(onClick = controller::next) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.tts_next))
-            }
-            TextButton(onClick = controller::cycleSpeed) { Text("${ui.speed}x") }
-            Spacer(Modifier.weight(1f))
         }
-        IconButton(onClick = controller::stop) {
-            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.tts_close))
+    }
+}
+
+/** Speed on the left, previous / play-pause / next in the middle. */
+@Composable
+private fun TtsControls(ui: TtsUi, controller: EpubTtsController, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalButton(onClick = controller::cycleSpeed, contentPadding = PaddingValues(horizontal = 14.dp)) {
+            Text("${ui.speed}x")
         }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = controller::previous) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.tts_previous))
+        }
+        FilledIconButton(onClick = controller::toggle, modifier = Modifier.size(56.dp)) {
+            Icon(
+                painterResource(if (ui.playing) R.drawable.ic_tts_pause else R.drawable.ic_tts_play),
+                contentDescription = stringResource(if (ui.playing) R.string.tts_pause else R.string.tts_play),
+            )
+        }
+        IconButton(onClick = controller::next) {
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.tts_next))
+        }
+        Spacer(Modifier.weight(1f))
     }
 }
 
