@@ -29,8 +29,9 @@ internal data class TtsUi(
 internal val TTS_SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
 
 /**
- * Read-aloud for one EPUB (foreground only, no service). Every Readium TTS call lives in this one file, so a
- * Readium upgrade touches only here. Nothing is created until [start]; [stop] always releases the engine.
+ * Read-aloud for one EPUB (notification controls via [TtsPlaybackService] when notifications are on).
+ * Every Readium TTS call lives in this one file, so a Readium upgrade touches only here. Nothing is
+ * created until [start]; [stop] always releases the engine.
  */
 @OptIn(ExperimentalReadiumApi::class)
 internal class EpubTtsController(
@@ -38,7 +39,7 @@ internal class EpubTtsController(
     private val publication: Publication,
     private val scope: CoroutineScope,
     private val settings: EpubTtsViewModel,
-) {
+) : TtsRemoteControl {
     private val _ui = MutableStateFlow(TtsUi())
     val ui: StateFlow<TtsUi> = _ui.asStateFlow()
     private val _spoken = MutableStateFlow<Locator?>(null)
@@ -48,6 +49,10 @@ internal class EpubTtsController(
     private var navigator: AndroidTtsNavigator? = null
     private var watching: Job? = null
     private var starting = false
+    private val title = publication.metadata.title.orEmpty()
+
+    /** True when the lock-screen notification can show, so reading may go on with the screen off. */
+    val keepsPlaying: Boolean get() = TtsPlayback.enabled(application)
 
     private val listener = object : TtsNavigator.Listener {
         override fun onStopRequested() = stop()
@@ -72,35 +77,38 @@ internal class EpubTtsController(
 
     private fun begin(created: AndroidTtsNavigator, speed: Float) {
         navigator = created
+        TtsRemote.control = this
         _ui.value = TtsUi(active = true, playing = true, speed = speed)
         watching = scope.launch {
             launch { created.playback.collect { onPlayback(it.playWhenReady, it.state.javaClass.simpleName) } }
             launch { created.location.collect { _spoken.value = it.utteranceLocator } }
         }
         created.play()
+        TtsPlayback.show(application, title, true)
     }
 
     // The state is read by its class name ("Failure", "Ended") so this stays independent of Readium's nested types.
     private fun onPlayback(playWhenReady: Boolean, state: String) {
         val failed = state == "Failure"
-        _ui.update {
-            it.copy(
-                playing = playWhenReady && !failed && state != "Ended",
-                problem = if (failed) TtsProblem.FAILED else null,
-            )
-        }
+        val playing = playWhenReady && !failed && state != "Ended"
+        _ui.update { it.copy(playing = playing, problem = if (failed) TtsProblem.FAILED else null) }
+        TtsPlayback.show(application, title, playing)
     }
 
-    fun toggle() {
+    override fun toggle() {
         val current = navigator ?: return
         if (_ui.value.playing) current.pause() else current.play()
     }
 
-    fun next() {
+    override fun play() {
+        if (!_ui.value.playing) navigator?.play()
+    }
+
+    override fun next() {
         navigator?.skipToNextUtterance()
     }
 
-    fun previous() {
+    override fun previous() {
         navigator?.skipToPreviousUtterance()
     }
 
@@ -112,16 +120,18 @@ internal class EpubTtsController(
         navigator?.submitPreferences(AndroidTtsPreferences(speed = next.toDouble()))
     }
 
-    /** Screen left or app in the background: pause (it never plays on without the page). */
-    fun pause() {
+    /** Pauses reading (screen left without lock-screen controls, call, headphones out). */
+    override fun pause() {
         if (_ui.value.playing) navigator?.pause()
     }
 
-    fun stop() {
+    override fun stop() {
         watching?.cancel()
         watching = null
         runCatching { navigator?.close() }
         navigator = null
+        if (TtsRemote.control === this) TtsRemote.control = null
+        TtsPlayback.hide(application)
         _spoken.value = null
         _ui.update { TtsUi(speed = it.speed) }
     }

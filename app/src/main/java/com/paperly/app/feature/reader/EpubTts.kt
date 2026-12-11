@@ -1,8 +1,11 @@
 package com.paperly.app.feature.reader
 
+import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.speech.tts.TextToSpeech
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,7 +59,8 @@ internal val IDLE_TTS = MutableStateFlow(TtsUi())
 
 /**
  * The read-aloud controller for this book (null until the book is open). Pauses when the app leaves the
- * foreground, stops and frees the voice engine when the screen goes, and keeps the page on the spoken sentence.
+ * foreground unless the notification controls are available, stops and frees the voice engine when the
+ * screen goes, and keeps the page on the spoken sentence.
  */
 @Composable
 internal fun rememberEpubTts(publication: Publication?): EpubTtsController? {
@@ -68,7 +72,7 @@ internal fun rememberEpubTts(publication: Publication?): EpubTtsController? {
     }
     DisposableEffect(controller) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) controller?.pause()
+            if (event == Lifecycle.Event.ON_PAUSE && controller?.keepsPlaying != true) controller?.pause()
         }
         activity.lifecycle.addObserver(observer)
         onDispose {
@@ -163,7 +167,16 @@ internal fun EpubBottomArea(
 /** Top-bar entry that starts reading aloud from the current page. */
 @Composable
 internal fun ListenButton(tts: EpubTtsController?, position: Locator?) {
-    IconButton(onClick = { tts?.start(position) }) {
+    val context = LocalContext.current
+    // Notification permission is asked when reading starts; reading starts whatever the answer.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tts?.start(position) }
+    IconButton(onClick = {
+        if (TtsPlayback.needsPermission(context)) {
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            tts?.start(position)
+        }
+    }) {
         Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.tts_listen))
     }
 }

@@ -440,6 +440,8 @@
     <string name="tts_unavailable">This book cannot be read aloud.</string>
     <string name="tts_error">Could not read aloud. The voice may be missing on this phone.</string>
     <string name="tts_install_voice">Install voice</string>
+    <string name="tts_channel_name">Read aloud</string>
+    <string name="tts_notification_text">Reading aloud</string>
     <string name="epub_search">Search in book</string>
     <string name="epub_search_hint">Search</string>
     <string name="epub_search_empty">No results</string>
