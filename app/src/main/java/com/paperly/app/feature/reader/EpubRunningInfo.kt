@@ -41,6 +41,18 @@ private const val PERCENT = 100
 private val MinRoom = 16.dp // less system-bar room than this (landscape) would put the line on top of the book
 private val SidePadding = 20.dp
 
+/** What shows on the full page while the bars are hidden. */
+@Composable
+internal fun BoxScope.EpubPageExtras(
+    barsVisible: Boolean,
+    bookmarked: Boolean,
+    state: EpubUiState,
+    position: Locator?,
+) {
+    EpubFullPageHints(barsVisible, bookmarked)
+    if (!barsVisible && state.publication != null) EpubRunningInfo(state, position)
+}
+
 /**
  * Full-page reading, like an e-reader: the chapter name above the page; time left in the chapter and the page number
  * below it. Both sit in the room kept for the system bars, so the book never re-flows. Must be in the page's box.

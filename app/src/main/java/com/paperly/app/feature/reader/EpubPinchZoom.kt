@@ -38,6 +38,7 @@ internal fun pinchedScale(base: Float, factor: Float): Float =
  */
 internal class PinchLayout(context: Context) : FrameLayout(context) {
     var onPinch: (Float, Boolean) -> Unit = { _, _ -> }
+
     /** True in scroll mode: see [ScrollLock]. */
     var lockSideways = false
     private val scrollLock = ScrollLock(ViewConfiguration.get(context).scaledTouchSlop)

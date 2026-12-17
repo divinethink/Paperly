@@ -131,13 +131,6 @@ private fun EpubReaderScreen(
     EpubAnnotationHost(editor, viewModel.annotations)
 }
 
-/** What shows on the full page while the bars are hidden. */
-@Composable
-private fun BoxScope.EpubPageExtras(barsVisible: Boolean, bookmarked: Boolean, state: EpubUiState, position: Locator?) {
-    EpubFullPageHints(barsVisible, bookmarked)
-    if (!barsVisible && state.publication != null) EpubRunningInfo(state, position)
-}
-
 /** The book page with its popups, search highlights, pinch badge and tap handling. */
 @Composable
 private fun BoxScope.EpubPageContent(
