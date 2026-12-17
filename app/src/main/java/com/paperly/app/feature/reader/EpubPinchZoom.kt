@@ -3,6 +3,7 @@ package com.paperly.app.feature.reader
 import android.content.Context
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,9 @@ internal fun pinchedScale(base: Float, factor: Float): Float =
  */
 internal class PinchLayout(context: Context) : FrameLayout(context) {
     var onPinch: (Float, Boolean) -> Unit = { _, _ -> }
+    /** True in scroll mode: see [ScrollLock]. */
+    var lockSideways = false
+    private val scrollLock = ScrollLock(ViewConfiguration.get(context).scaledTouchSlop)
     private var factor = 1f
     private var pinching = false
     private var swallow = false
@@ -70,7 +74,9 @@ internal class PinchLayout(context: Context) : FrameLayout(context) {
         if (was && !pinching) swallow = true
         val consume = pinching || swallow
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) swallow = false
-        return consume || super.dispatchTouchEvent(ev)
+        if (consume) return true
+        if (lockSideways) scrollLock.apply(ev)
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun cancelChildren(ev: MotionEvent) {

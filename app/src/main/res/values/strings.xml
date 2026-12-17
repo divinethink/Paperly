@@ -478,6 +478,8 @@
     <string name="reader_ocr_original_desc">Original page %1$d</string>
     <string name="epub_font">Font</string>
     <string name="epub_text_group">Font, size and paragraph</string>
+    <string name="epub_book_look">Book look</string>
+    <string name="epub_chapter_minutes">%1$d min left in chapter</string>
     <string name="epub_text_group_short">Font and size</string>
     <string name="epub_font_serif">Serif</string>
     <string name="epub_font_sans">Sans</string>
@@ -565,6 +567,10 @@
     <string name="crash_notice_title">Paperly closed unexpectedly</string>
     <string name="crash_notice_body">Paperly stopped working last time. Sorry for the interruption.</string>
     <string name="crash_notice_ok">OK</string>
+    <string name="crash_report_title">Crash report</string>
+    <string name="crash_report_hint">Technical details only, with no book names or text. Nothing is sent; you paste it where you choose.</string>
+    <string name="crash_report_copy">Copy report</string>
+    <string name="crash_report_copied">Report copied</string>
     <string name="annotations_share">Share annotations</string>
     <string name="continue_reading_label">Continue reading</string>
     <string name="device_continue_label">Continue from device</string>

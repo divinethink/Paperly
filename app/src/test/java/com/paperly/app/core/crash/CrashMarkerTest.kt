@@ -4,6 +4,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -32,6 +33,18 @@ class CrashMarkerTest {
     fun markerNeverStoresExceptionMessage() {
         CrashMarker.forApp(tmp.root).record(1L, RuntimeException("private content"))
         assertFalse(File(tmp.root, "last_crash.marker").readText().contains("private content"))
+    }
+
+    @Test
+    fun traceStaysAfterConsumeAndHasNoMessages() {
+        val marker = CrashMarker.forApp(tmp.root)
+        marker.record(1L, RuntimeException("private content", IllegalStateException("book title")))
+        marker.consume()
+
+        val trace = marker.lastTrace().orEmpty()
+        assertTrue(trace.contains("caused by java.lang.IllegalStateException"))
+        assertFalse(trace.contains("private content"))
+        assertFalse(trace.contains("book title"))
     }
 
     @Test

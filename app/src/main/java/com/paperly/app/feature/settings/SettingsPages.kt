@@ -136,6 +136,7 @@ private fun PrivacyPage(backupViewModel: BackupViewModel = hiltViewModel()) {
     val backup by backupViewModel.state.collectAsStateWithLifecycle()
     val export = rememberBackupExport(backupViewModel)
     SettingsCard { PrivacySection(busy = backup.busy, onExport = export.exportAll) }
+    SettingsCard { CrashReportSection() }
 }
 
 @Composable

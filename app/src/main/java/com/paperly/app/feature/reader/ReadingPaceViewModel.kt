@@ -16,6 +16,9 @@ class ReadingPaceViewModel @Inject constructor() : ViewModel() {
     private val _minutesLeft = MutableStateFlow<Int?>(null)
     val minutesLeft: StateFlow<Int?> = _minutesLeft.asStateFlow()
 
+    /** Minutes to read from [fraction] to the end at the current pace (null until known). */
+    fun minutesFrom(fraction: Float): Int? = pace.minutesLeft(fraction.coerceIn(0f, 1f))
+
     /** [fraction] = whole-document progress, 0..1. */
     fun record(fraction: Float) {
         val value = fraction.coerceIn(0f, 1f)

@@ -101,7 +101,7 @@ private fun EpubReaderScreen(
         } else {
             EpubPageContent(state, viewModel, prefs, tts) { barsVisible = !barsVisible }
         }
-        EpubFullPageHints(barsVisible, bookmarked)
+        EpubPageExtras(barsVisible, bookmarked, state, position)
         val actions = EpubBarActions(
             onBack = leave,
             onContents = { showContents = true },
@@ -129,6 +129,13 @@ private fun EpubReaderScreen(
         EpubSettingsPage(showSettings, settingsViewModel) { showSettings = false }
     }
     EpubAnnotationHost(editor, viewModel.annotations)
+}
+
+/** What shows on the full page while the bars are hidden. */
+@Composable
+private fun BoxScope.EpubPageExtras(barsVisible: Boolean, bookmarked: Boolean, state: EpubUiState, position: Locator?) {
+    EpubFullPageHints(barsVisible, bookmarked)
+    if (!barsVisible && state.publication != null) EpubRunningInfo(state, position)
 }
 
 /** The book page with its popups, search highlights, pinch badge and tap handling. */
@@ -241,7 +248,10 @@ private fun EpubNavigatorHost(
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { context -> PinchLayout(context).apply { addView(navigatorContainer(context, activity)) } },
-        update = { it.onPinch = hooks.onPinch },
+        update = {
+            it.onPinch = hooks.onPinch
+            it.lockSideways = prefs.scroll == true
+        },
         onRelease = {
             activity.supportFragmentManager.findFragmentById(R.id.epub_fragment_container)?.let {
                 activity.supportFragmentManager.beginTransaction().remove(it).commitAllowingStateLoss()

@@ -6,6 +6,16 @@ import org.junit.Test
 
 class EpubTypographyTest {
     @Test
+    fun bookLookSetsPagedJustifiedTextAndKeepsTheSize() {
+        val book = EpubTypography(fontScale = 1.3f, scroll = true).bookLook()
+
+        assertEquals(false, book.scroll)
+        assertEquals(true, book.justify)
+        assertEquals(book.fontScale.toDouble(), 1.3, 0.001)
+        assertEquals(book, book.coerced())
+    }
+
+    @Test
     fun paragraphSettingsStartOffAndStayInRange() {
         val t = EpubTypography()
         assertEquals(0f, t.paragraphSpacing, 0f)

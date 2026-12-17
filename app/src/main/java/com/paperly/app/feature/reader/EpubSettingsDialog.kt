@@ -74,9 +74,18 @@ internal fun ColumnScope.EpubSettingsRows(
     onTheme: (ReaderTheme) -> Unit,
     showMode: Boolean,
 ) {
+    if (showMode) {
+        BookLookButton {
+            onTypography(typography.bookLook())
+            onTheme(ReaderTheme.SEPIA)
+        }
+    }
     ModeAndAlignment(typography, showMode, onTypography)
     val title = if (showMode) R.string.epub_text_group else R.string.epub_text_group_short
-    CollapsibleGroup(title, "${stringResource(fontName(typography.font))} · %.1f×".format(typography.fontScale)) {
+    val assets = LocalContext.current.assets
+    val family = remember(typography.font) { previewFamily(typography.font, assets) }
+    val summary = "${stringResource(fontName(typography.font))} · %.1f×".format(typography.fontScale)
+    CollapsibleGroup(title, summary, family) {
         BlockLabel(R.string.epub_font)
         FontRow(typography.font) { onTypography(typography.copy(font = it)) }
         SettingsCard(Modifier.padding(top = 8.dp)) {

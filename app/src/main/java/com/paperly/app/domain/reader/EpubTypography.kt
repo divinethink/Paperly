@@ -40,6 +40,18 @@ data class EpubTypography(
         paragraphIndent = paragraphIndent.coerceIn(0f, MAX_INDENT),
     )
 
+    /** The "Book look" preset: pages like a printed book. Text size stays as the reader set it. */
+    fun bookLook() = copy(
+        font = EpubFont.NOTO_SERIF_BENGALI,
+        lineSpacing = DEFAULT_LINE,
+        margin = BOOK_MARGIN,
+        scroll = false,
+        justify = true,
+        hyphenate = false,
+        paragraphSpacing = 0f,
+        paragraphIndent = BOOK_INDENT,
+    )
+
     fun stepScale(up: Boolean) = copy(fontScale = step(fontScale, SCALE_STEP, up)).coerced()
     fun stepLine(up: Boolean) = copy(lineSpacing = step(lineSpacing, LINE_STEP, up)).coerced()
     fun stepMargin(up: Boolean) = copy(margin = step(margin, MARGIN_STEP, up)).coerced()
@@ -58,6 +70,8 @@ data class EpubTypography(
         const val MAX_MARGIN = 2.5f
         const val MAX_SPACING = 2f // paragraph gap, in multiples of the font size; 0 = the book's own look
         const val MAX_INDENT = 3f // first-line indent, in multiples of the font size; 0 = none
+        private const val BOOK_MARGIN = 1.25f
+        private const val BOOK_INDENT = 1.5f
         private const val SPACING_STEP = 0.25f
         private const val INDENT_STEP = 0.5f
         private const val SCALE_STEP = 0.1f
