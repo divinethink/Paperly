@@ -74,12 +74,6 @@ internal fun ColumnScope.EpubSettingsRows(
     onTheme: (ReaderTheme) -> Unit,
     showMode: Boolean,
 ) {
-    if (showMode) {
-        BookLookButton {
-            onTypography(typography.bookLook())
-            onTheme(ReaderTheme.SEPIA)
-        }
-    }
     ModeAndAlignment(typography, showMode, onTypography)
     val title = if (showMode) R.string.epub_text_group else R.string.epub_text_group_short
     val assets = LocalContext.current.assets

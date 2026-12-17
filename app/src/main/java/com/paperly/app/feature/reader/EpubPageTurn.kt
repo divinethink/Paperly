@@ -27,3 +27,13 @@ internal fun EpubVolumeKeyEffect(enabled: Boolean) {
         onDispose { if (enabled) VolumeKeyPaging.handler = null }
     }
 }
+
+private const val EDGE_PART = 0.2f // each side; the middle 60% never turns the page
+
+/** -1 = left edge, 1 = right edge, 0 = the middle (a tap there only shows or hides the bars). */
+internal fun tapSide(x: Float, width: Int): Int = when {
+    width <= 0 -> 0
+    x < width * EDGE_PART -> -1
+    x > width * (1f - EDGE_PART) -> 1
+    else -> 0
+}

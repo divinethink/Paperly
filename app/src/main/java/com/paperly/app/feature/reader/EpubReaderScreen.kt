@@ -180,7 +180,9 @@ private fun PopupDismissEffects(
     val listening by (tts?.ui ?: IDLE_TTS).collectAsStateWithLifecycle()
     // While listening the volume keys change the volume (no page turn).
     EpubVolumeKeyEffect(comfort.volumeKeyTurn && !listening.active)
-    EpubTapEffect(comfort.edgeTapTurn) { if (!annotations.dismissTap()) onToggleBars() }
+    val typography by hiltViewModel<EpubSettingsViewModel>().typography.collectAsStateWithLifecycle()
+    // Scroll mode has no pages to turn at the edges.
+    EpubTapEffect(comfort.edgeTapTurn && !typography.scroll) { if (!annotations.dismissTap()) onToggleBars() }
     LaunchedEffect(page) { annotations.dismissTap() }
 }
 

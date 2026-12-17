@@ -3,7 +3,6 @@
 package com.paperly.app.feature.reader
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,8 +51,9 @@ internal fun BoxScope.EpubPageExtras(
 }
 
 /**
- * Full-page reading, like an e-reader: the chapter name above the page; time left in the chapter and the page number
- * below it. Both sit in the room kept for the system bars, so the book never re-flows. Must be in the page's box.
+ * Full-page reading, like an e-reader: one quiet line under the page with the chapter (or book) name on the left and
+ * time left in the chapter, page and percent on the right. It sits in the room kept for the navigation bar, so the
+ * book never re-flows. Must be in the page's box.
  */
 @Composable
 internal fun BoxScope.EpubRunningInfo(
@@ -65,44 +63,30 @@ internal fun BoxScope.EpubRunningInfo(
 ) {
     val theme by settings.theme.collectAsStateWithLifecycle()
     val ink = pageInk(theme, isSystemInDarkTheme()).copy(alpha = INK_ALPHA)
-    val top = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-    if (top >= MinRoom) {
-        Text(
-            position?.title?.takeIf { it.isNotBlank() } ?: state.title,
-            Modifier.align(Alignment.TopCenter).offset(y = -top).height(top).fillMaxWidth()
-                .padding(horizontal = SidePadding, vertical = 4.dp),
-            color = ink,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelSmall,
-        )
-    }
     if (bottom >= MinRoom) {
-        RunningFooter(
-            state.publication,
-            position,
-            ink,
-            Modifier.align(Alignment.BottomCenter).offset(y = bottom).height(bottom),
-        )
+        RunningFooter(state, position, ink, Modifier.align(Alignment.BottomCenter).offset(y = bottom).height(bottom))
     }
 }
 
 @Composable
-private fun RunningFooter(publication: Publication?, position: Locator?, ink: Color, modifier: Modifier) {
-    val page = rememberPageNumber(publication, position)
-    val minutes = rememberChapterMinutes(publication, position)
+private fun RunningFooter(state: EpubUiState, position: Locator?, ink: Color, modifier: Modifier) {
+    val page = rememberPageNumber(state.publication, position)
+    val minutes = rememberChapterMinutes(state.publication, position)
+    val time = minutes?.let { stringResource(R.string.epub_chapter_minutes, it) }
     val percent = "${((position?.locations?.totalProgression ?: 0.0) * PERCENT).roundToInt()}%"
     val style = MaterialTheme.typography.labelSmall
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = SidePadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val left = minutes?.let { stringResource(R.string.epub_chapter_minutes, it) }.orEmpty()
-        Text(left, color = ink, maxLines = 1, style = style)
-        Text(listOfNotNull(page, percent).joinToString(" · "), color = ink, maxLines = 1, style = style)
+    Row(modifier.fillMaxWidth().padding(horizontal = SidePadding), verticalAlignment = Alignment.CenterVertically) {
+        // the name gives way (ellipsis) so the numbers always fit
+        Text(
+            position?.title?.takeIf { it.isNotBlank() } ?: state.title,
+            Modifier.weight(1f).padding(end = 12.dp),
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = style,
+        )
+        Text(listOfNotNull(time, page, percent).joinToString(" · "), color = ink, maxLines = 1, style = style)
     }
 }
 

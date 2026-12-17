@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
-import org.readium.r2.navigator.util.DirectionalNavigationAdapter
+import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
@@ -154,8 +154,8 @@ internal fun EpubBottomBar(
 }
 
 /**
- * A tap in the middle of the page (not on a link/annotation) toggles the bars. With [edgeTurn] on, a tap near the
- * left/right edge turns the page instead (Readium's own directional adapter; paged mode only, as in Readium).
+ * A tap in the middle of the page (not on a link/annotation) toggles the bars. With [edgeTurn] on (paged mode), a
+ * tap close to the left/right edge turns the page instead.
  */
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
@@ -164,21 +164,23 @@ internal fun EpubTapEffect(edgeTurn: Boolean, onTap: () -> Unit) {
     val latest by rememberUpdatedState(onTap)
     LaunchedEffect(edgeTurn) {
         val navigator = EpubFragmentHost.awaitNavigator(activity)
-        // Added first: listeners run in order and the first one that returns true wins.
-        val edges = if (edgeTurn) DirectionalNavigationAdapter(navigator) else null
         val listener = object : InputListener {
             override fun onTap(event: TapEvent): Boolean {
-                latest()
+                val side = if (edgeTurn) tapSide(event.point.x, navigator.publicationView.width) else 0
+                val rightToLeft = navigator.settings.value.readingProgression == ReadingProgression.RTL
+                when {
+                    side == 0 -> latest()
+                    (side > 0) != rightToLeft -> navigator.goForward()
+                    else -> navigator.goBackward()
+                }
                 return true
             }
         }
-        edges?.let(navigator::addInputListener)
         navigator.addInputListener(listener)
         try {
             awaitCancellation()
         } finally {
             navigator.removeInputListener(listener)
-            edges?.let(navigator::removeInputListener)
         }
     }
 }
