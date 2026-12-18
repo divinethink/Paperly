@@ -47,6 +47,7 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         supportFragmentManager.fragmentFactory = EpubFragmentHost // before super: safe fragment restore (P3)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) dropRestoredFragments()
         enableEdgeToEdge()
         // Only a fresh launch: after rotation/process restore the same intent must not import again.
         if (savedInstanceState == null) postIntent(intent, startedActivity = true)
@@ -81,6 +82,16 @@ class MainActivity : FragmentActivity() {
                 LaunchedEffect(Unit) { reportFullyDrawn() }
             }
         }
+    }
+
+    /**
+     * After the system killed the app in the background, Android brings back the old book view with its inner pages,
+     * and that crashes while it is rebuilt. Nothing else here is a fragment, and the reader adds a fresh book view.
+     */
+    private fun dropRestoredFragments() {
+        val old = supportFragmentManager.fragments.toList()
+        if (old.isEmpty()) return
+        supportFragmentManager.beginTransaction().apply { old.forEach { remove(it) } }.commitNowAllowingStateLoss()
     }
 
     // Volume keys turn EPUB pages while the reader has asked for them (and then do not change the volume).
