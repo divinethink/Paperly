@@ -22,3 +22,7 @@ fun batchLook(filter: ScanFilter, color: BatchColor): ScanFilter = when (color) 
     BatchColor.GRAY -> ScanFilter.GRAY
     BatchColor.BW -> ScanFilter.BW
 }
+
+/** One look for the pages from position [start] on; the pages before it are left as they are. */
+fun List<ScanEditPage>.withFilterFrom(start: Int, value: ScanFilter): List<ScanEditPage> =
+    mapIndexed { position, page -> if (position < start) page else page.withFilter(value) }
