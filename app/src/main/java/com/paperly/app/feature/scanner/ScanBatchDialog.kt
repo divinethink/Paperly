@@ -34,18 +34,18 @@ import com.paperly.app.domain.scanner.SCAN_FILTER_CHOICES
 import com.paperly.app.domain.scanner.ScanFilter
 
 /**
- * Shown once for a fresh multi-page scan (gallery picks or multi-page camera), Notebloc style: Border adjustment
+ * Shown once for a fresh multi-page scan or several added pictures, Notebloc style: Border adjustment
  * (on = crop each page next, off = save the whole pictures now), Filter (default Paperly) and Color (default Color)
- * for every page. Cancel keeps those defaults; each page can still be changed later.
+ * for every page of the batch. Cancel keeps those defaults; each page can still be changed later.
  */
 @Composable
-internal fun ScanBatchDialog(onApply: (ScanFilter, BatchColor, Boolean) -> Unit, onSkip: () -> Unit) {
+internal fun ScanBatchDialog(title: Int, onApply: (ScanFilter, BatchColor, Boolean) -> Unit, onSkip: () -> Unit) {
     var border by remember { mutableStateOf(true) }
     var filter by remember { mutableStateOf(ScanFilter.PAPERLY) }
     var color by remember { mutableStateOf(BatchColor.COLOR) }
     AlertDialog(
         onDismissRequest = onSkip,
-        title = { Text(stringResource(R.string.scan_batch_title)) },
+        title = { Text(stringResource(title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BorderRow(border) { border = it }

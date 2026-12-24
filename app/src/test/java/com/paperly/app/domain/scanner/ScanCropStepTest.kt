@@ -15,6 +15,12 @@ class ScanCropStepTest {
         assertEquals(CropNext.SAVE, cropNextAction(true, true, current = 9, pageCount = 10))
     }
 
+    @Test fun addedPicturesGetTheBatchLookAndOlderPagesKeepTheirs() {
+        val pages = List(3) { ScanEditPage(index = it) }
+        val result = pages.withFilterFrom(1, ScanFilter.DOCS)
+        assertEquals(listOf(ScanFilter.ORIGINAL, ScanFilter.DOCS, ScanFilter.DOCS), result.map { it.filter })
+    }
+
     @Test fun batchLookFollowsTheColorChoice() {
         assertEquals(ScanFilter.BW, batchLook(ScanFilter.DOCS, BatchColor.BW))
         assertEquals(ScanFilter.GRAY, batchLook(ScanFilter.DOCS, BatchColor.GRAY))

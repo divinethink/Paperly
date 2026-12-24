@@ -25,6 +25,7 @@ import com.paperly.app.domain.scanner.moved
 import com.paperly.app.domain.scanner.toggledBw
 import com.paperly.app.domain.scanner.withFilter
 import com.paperly.app.domain.scanner.withFilterAll
+import com.paperly.app.domain.scanner.withFilterFrom
 import com.paperly.app.domain.scanner.withQuad
 import com.paperly.app.domain.scanner.withoutAt
 import com.paperly.app.domain.trash.TrashRepository
@@ -69,10 +70,12 @@ data class ScanEditUi(
     val deleteBlocked: Boolean = false,
     /** A fresh scan was thrown away (the picture is deleted again): the screen leaves for a retake. */
     val discarded: Boolean = false,
-    /** A fresh multi-page scan: the crop step walks through the pages one by one and saves after the last. */
+    /** A fresh multi-page scan, or several added pictures: crop page by page and save after the last. */
     val stepThrough: Boolean = false,
     /** The one-time "same look for all pages" question of such a scan is still to be answered. */
     val batchPending: Boolean = false,
+    /** First page of the batch: 0 for a fresh scan, the first added page when pictures were added. */
+    val batchStart: Int = 0,
 ) {
     val page: ScanEditPage? get() = pages.getOrNull(current)
 }
@@ -200,12 +203,14 @@ class ScanEditViewModel @Inject constructor(
     }
 
     /**
-     * Batch question answered: every page of the fresh scan gets one look. [border] off = no crop step, the whole
-     * pictures are saved right away; on = the crop step follows page by page.
+     * Batch question answered: every page of the batch gets one look (older pages stay as they are). [border] off =
+     * no crop step, the whole pictures are saved right away; on = the crop step follows page by page.
      */
     fun applyBatch(filter: ScanFilter, color: BatchColor, border: Boolean) {
         val look = batchLook(filter, color)
-        _state.update { it.copy(pages = it.pages.withFilterAll(look), batchPending = false, dirty = true) }
+        _state.update {
+            it.copy(pages = it.pages.withFilterFrom(it.batchStart, look), batchPending = false, dirty = true)
+        }
         if (!border) save()
     }
 
@@ -213,8 +218,8 @@ class ScanEditViewModel @Inject constructor(
     fun skipBatch() = _state.update { it.copy(batchPending = false) }
 
     /**
-     * Crop step "Next". A fresh multi-page scan goes on to the next page's crop and saves after the last one
-     * (Notebloc style); everything else leaves the crop step for the filter step as before.
+     * Crop step "Next". A batch (fresh multi-page scan or added pictures) goes on to the next page's crop and saves
+     * after the last one (Notebloc style); everything else leaves the crop step for the filter step as before.
      */
     fun onCropNext() {
         val state = _state.value
@@ -252,7 +257,8 @@ class ScanEditViewModel @Inject constructor(
 
     /**
      * S4: adds pictures (scanner pages or gallery picks) at the end of the scan and shows the first new one.
-     * [crop] (gallery picks, which are not cropped yet) opens it in the crop step; "Next" then leads to the filters.
+     * [crop] (gallery picks, which are not cropped yet) opens it in the crop step. Two or more of them get the same
+     * batch question and page-by-page crop as a fresh scan; a single one goes on to the filter step.
      */
     fun addPages(uris: List<String>, crop: Boolean) {
         if (uris.isEmpty() || _state.value.saving) return
@@ -264,7 +270,17 @@ class ScanEditViewModel @Inject constructor(
             } else {
                 val first = _state.value.pages.size
                 val fresh = added.map { it.asFreshScan() }
-                _state.update { it.copy(pages = it.pages + fresh, dirty = true, awaitingAdd = false) }
+                val batch = crop && fresh.size > 1
+                _state.update {
+                    it.copy(
+                        pages = it.pages + fresh,
+                        dirty = true,
+                        awaitingAdd = false,
+                        stepThrough = batch,
+                        batchPending = batch,
+                        batchStart = first,
+                    )
+                }
                 showPage(first, cropFirst = crop)
             }
         }
@@ -324,8 +340,7 @@ class ScanEditViewModel @Inject constructor(
             val source = file?.let { decodeOrNull(it) }
             sourceBitmap = source
             _state.update { it.copy(source = source?.asImageBitmap(), loading = false) }
-            // Walking through the crops of a fresh scan: the filtered preview is not shown, so it is not rendered.
-            // Walking through the crops of a fresh scan: the filtered preview is not shown, so it is not rendered.
+            // Walking through the crops of a batch: the filtered preview is not shown, so it is not rendered.
             if (!(_state.value.stepThrough && _state.value.cropping)) renderInto(_state)
         }
     }

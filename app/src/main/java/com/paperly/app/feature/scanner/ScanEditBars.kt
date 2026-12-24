@@ -42,7 +42,7 @@ internal fun actionTextColors() = ButtonDefaults.textButtonColors(contentColor =
  */
 @Composable
 internal fun EditBottomBar(state: ScanEditUi, viewModel: ScanEditViewModel, onAdjust: () -> Unit) {
-    val page = state.page ?: return
+    val page = state.page.takeUnless { state.awaitingAdd } ?: return // picker is coming up
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).navigationBarsPadding(),
@@ -82,7 +82,9 @@ private fun editTitle(cropping: Boolean): Int =
 @Composable
 internal fun editTitleText(state: ScanEditUi): String =
     if (state.cropping && state.pages.size > 1) {
-        stringResource(R.string.scan_edit_border_title_n, state.current + 1, state.pages.size)
+        // while walking through a batch only its own pages are counted (1/3, not 4/6)
+        val start = if (state.stepThrough) state.batchStart else 0
+        stringResource(R.string.scan_edit_border_title_n, state.current - start + 1, state.pages.size - start)
     } else {
         stringResource(editTitle(state.cropping))
     }

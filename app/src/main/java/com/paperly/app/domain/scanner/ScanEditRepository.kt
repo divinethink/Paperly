@@ -51,6 +51,10 @@ const val MAX_CONTRAST = 100
 /** Same filter on every page (filters never touch geometry, so locked pages take it too). */
 fun List<ScanEditPage>.withFilterAll(value: ScanFilter): List<ScanEditPage> = map { it.withFilter(value) }
 
+/** One look for the pages from position [start] on; the pages before it are left as they are. */
+fun List<ScanEditPage>.withFilterFrom(start: Int, value: ScanFilter): List<ScanEditPage> =
+    mapIndexed { position, page -> if (position < start) page else page.withFilter(value) }
+
 fun ScanEditPage.withQuad(value: ScanQuad): ScanEditPage = if (locked || !value.isValid()) this else copy(quad = value)
 
 fun ScanEditPage.cropReset(): ScanEditPage = withQuad(ScanQuad.FULL)

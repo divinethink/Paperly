@@ -3,7 +3,7 @@
     <string name="app_name">Paperly</string>
 
     <string name="nav_library">Library</string>
-    <string name="nav_scanned">Scanned</string>
+    <string name="nav_scanned">Scanner</string>
     <string name="scan_row_today">Today, %1$s</string>
     <string name="scan_row_yesterday">Yesterday, %1$s</string>
     <string name="scan_row_pages_size">%1$s · %2$s</string>
@@ -243,6 +243,7 @@
     <string name="scan_edit_crop_next">Next</string>
     <string name="scan_edit_crop_save">Save</string>
     <string name="scan_batch_title">Same look for all pages</string>
+    <string name="scan_batch_title_new">Same look for new pages</string>
     <string name="scan_batch_border">Border adjustment</string>
     <string name="scan_batch_filter">Filter</string>
     <string name="scan_batch_color">Color</string>

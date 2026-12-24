@@ -123,7 +123,7 @@ internal fun EditCanvas(state: ScanEditUi, viewModel: ScanEditViewModel) {
 
 @Composable
 private fun EditControls(state: ScanEditUi, viewModel: ScanEditViewModel, adjusting: Boolean) {
-    val page = state.page ?: return
+    val page = state.page.takeUnless { state.awaitingAdd } ?: return // picker is coming up
     Column(
         Modifier.heightIn(max = ControlsMaxHeight)
             .verticalScroll(rememberScrollState())
@@ -196,5 +196,8 @@ private fun ErrorDialogs(state: ScanEditUi, viewModel: ScanEditViewModel) {
     if (state.addFailed) FailedDialog(null, viewModel::dismissError)
     state.failed?.let { FailedDialog(it, viewModel::dismissError) }
     if (state.deleteBlocked) BlockedDialog(viewModel::dismissDeleteBlocked)
-    if (state.batchPending) ScanBatchDialog(viewModel::applyBatch, viewModel::skipBatch)
+    if (state.batchPending) {
+        val title = if (state.batchStart > 0) R.string.scan_batch_title_new else R.string.scan_batch_title
+        ScanBatchDialog(title, viewModel::applyBatch, viewModel::skipBatch)
+    }
 }
