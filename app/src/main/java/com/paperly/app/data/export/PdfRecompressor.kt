@@ -66,11 +66,20 @@ class PdfRecompressor @Inject constructor(
             val bytes = if (pdf && size == ExportSize.ACTUAL) {
                 source.length() * wanted.size / total
             } else {
-                (encode(engine, sample, size)?.size?.toLong() ?: return result) * wanted.size
+                val one = if (size == ExportSize.ACTUAL) storedBytes(source, sample) else null
+                (one ?: encode(engine, sample, size)?.size?.toLong() ?: return result) * wanted.size
             }
             result[size] = bytes
         }
         return result
+    }
+
+    /** Bytes of the JPG that ACTUAL sends for this page; null = it has to be rendered. */
+    private fun storedBytes(source: File, index: Int): Long? {
+        PDFBoxResourceLoader.init(context)
+        return PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly()).use {
+            it.storedPage(index).jpeg?.size?.toLong()
+        }
     }
 
     private suspend fun write(engine: PdfReaderEngine, source: File, size: ExportSize, target: File): Boolean {

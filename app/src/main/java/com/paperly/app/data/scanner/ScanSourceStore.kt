@@ -56,7 +56,9 @@ class ScanSourceStore @Inject constructor(@ApplicationContext private val contex
         val dir = File(File(context.cacheDir, GALLERY_DIR), id)
         return try {
             dir.mkdirs()
-            uris.forEachIndexed { i, uri -> copyShrunk(Uri.parse(uri), File(dir, pageName(i))) }
+            val runtime = Runtime.getRuntime()
+            val workers = pageWorkers(KEEP_SIDE, runtime.maxMemory(), runtime.availableProcessors())
+            inOrder(uris.size, workers, { copyShrunk(Uri.parse(uris[it]), File(dir, pageName(it))) }) { _, _, _ -> }
             dir
         } catch (e: IOException) {
             dir.deleteRecursively()

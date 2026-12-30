@@ -188,9 +188,7 @@ class ScanEditRepositoryImpl @Inject constructor(
         val pdf = sources.galleryPdf(id)
         val size = outputSettings.size.first()
         val staged = try {
-            builder.build(pdf, uris.indices.map { ScanEditPage(index = it) }, size) {
-                File(dir, sources.pageName(it.index))
-            }
+            builder.buildUnedited(pdf, uris.indices.map { File(dir, sources.pageName(it)) }, size)
             val pageUris = uris.indices.map { Uri.fromFile(File(dir, sources.pageName(it))).toString() }
             StagedScan(Uri.fromFile(pdf).toString(), pageUris)
         } catch (e: CancellationException) {

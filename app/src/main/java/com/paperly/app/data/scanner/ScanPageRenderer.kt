@@ -50,6 +50,19 @@ internal object ScanPageRenderer {
         return turned
     }
 
+    /** A JPEG whose pixels are already the right way up, so it can be used without decoding it. */
+    fun isUprightJpeg(file: File): Boolean {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outMimeType != "image/jpeg") return false
+        return try {
+            val orientation = ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)
+            orientation == ExifInterface.ORIENTATION_UNDEFINED || orientation == ExifInterface.ORIENTATION_NORMAL
+        } catch (ignored: IOException) {
+            false
+        }
+    }
+
     private fun exifDegrees(file: File): Int = try {
         when (ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)) {
             ExifInterface.ORIENTATION_ROTATE_90 -> ROTATE_90
@@ -118,7 +131,8 @@ internal object ScanPageRenderer {
         bitmap.getPixels(px, 0, w, 0, 0, w, h)
         val filtered = filterOf(filter, px, w, h)
         if (filter in SHARPENED) Sharpen.apply(filtered, w, h) // [filtered] is a new array for these filters
-        val out = LookFilters.adjust(filtered, page.brightness, page.contrast)
+        val untouched = page.brightness == 0 && page.contrast == 0 // adjust() would only copy the whole page
+        val out = if (untouched) filtered else LookFilters.adjust(filtered, page.brightness, page.contrast)
         bitmap.setPixels(out, 0, w, 0, 0, w, h)
     }
 

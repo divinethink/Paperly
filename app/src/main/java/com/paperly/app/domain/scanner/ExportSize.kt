@@ -1,8 +1,9 @@
 package com.paperly.app.domain.scanner
 
 /**
- * File-size choice when a scan is shared or saved. [ACTUAL] = the stored file as it is (for JPG: the usual 1600 px /
- * quality 90 page images); the others re-encode every page at [widthPx] and JPEG [jpegQuality] (smaller file).
+ * File-size choice when a scan is shared or saved. [ACTUAL] = the stored pages as they are, at full resolution (for
+ * JPG, [widthPx] / [jpegQuality] are only used when a page is not one picture); the others re-encode every page at
+ * [widthPx] and JPEG [jpegQuality] (smaller file).
  */
 enum class ExportSize(val widthPx: Int, val jpegQuality: Int) {
     ACTUAL(ACTUAL_WIDTH, ACTUAL_QUALITY),

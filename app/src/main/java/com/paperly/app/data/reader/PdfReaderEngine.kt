@@ -153,7 +153,7 @@ class PdfReaderEngine @Inject constructor(
     }
 
     private companion object {
-        const val MAX_BITMAP_HEIGHT_PX = 4096
+        const val MAX_BITMAP_HEIGHT_PX = 4677 // the tallest stored scan page
         const val MAX_CAUSE_DEPTH = 4
     }
 }

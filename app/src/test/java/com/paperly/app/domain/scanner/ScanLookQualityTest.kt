@@ -58,6 +58,6 @@ class ScanLookQualityTest {
         assertEquals(ScanOutputSize.LARGE, ScanOutputSize.MAX.saferOnMemory())
         assertNull(ScanOutputSize.LARGE.saferOnMemory())
         assertNull(ScanOutputSize.SMALL.saferOnMemory())
-        assertEquals(3508, ScanOutputSize.MAX.maxSide)
+        assertEquals(4677, ScanOutputSize.MAX.maxSide)
     }
 }

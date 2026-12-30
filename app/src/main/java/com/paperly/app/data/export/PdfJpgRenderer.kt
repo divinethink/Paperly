@@ -8,6 +8,9 @@ import com.paperly.app.core.file.ExportFiles
 import com.paperly.app.data.reader.PdfReaderEngine
 import com.paperly.app.domain.reader.OpenResult
 import com.paperly.app.domain.scanner.ExportSize
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
@@ -38,13 +41,15 @@ class PdfJpgRenderer @Inject constructor(@ApplicationContext private val context
         val dir = ExportFiles.imagesDir(context)
         dir.listFiles()?.forEach { it.delete() }
         val engine = PdfReaderEngine(context)
+        var stored: PDDocument? = null
         try {
             val pages = (engine.open(source) as? OpenResult.Success)?.pageCount ?: 0
             val wanted = (0 until pages).filter { only == null || it in only }
             val files = ArrayList<File>()
+            if (size == ExportSize.ACTUAL) stored = openStored(source)
             for (index in wanted) {
                 val target = File(dir, ExportFiles.imageName(base, index, pages))
-                files += renderPage(engine, target, index, size) ?: break
+                files += writePage(engine, stored?.storedPage(index), target, index, size) ?: break
             }
             if (wanted.isNotEmpty() && files.size == wanted.size) files else cleanUp(dir)
         } catch (ignored: IOException) {
@@ -52,6 +57,7 @@ class PdfJpgRenderer @Inject constructor(@ApplicationContext private val context
         } catch (ignored: OutOfMemoryError) {
             cleanUp(dir)
         } finally {
+            stored?.close()
             engine.close()
         }
     }
@@ -61,8 +67,26 @@ class PdfJpgRenderer @Inject constructor(@ApplicationContext private val context
         return null
     }
 
-    private suspend fun renderPage(engine: PdfReaderEngine, target: File, index: Int, size: ExportSize): File? {
-        val bitmap = engine.renderPage(index, size.widthPx) ?: return null
+    private fun openStored(source: File): PDDocument {
+        PDFBoxResourceLoader.init(context)
+        return PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly())
+    }
+
+    /** ACTUAL: the stored picture itself when possible, else the page rendered at that picture's own width. */
+    private suspend fun writePage(
+        engine: PdfReaderEngine,
+        stored: StoredPage?,
+        target: File,
+        index: Int,
+        size: ExportSize,
+    ): File? {
+        val jpeg = stored?.jpeg
+        if (jpeg != null) {
+            target.writeBytes(jpeg)
+            return target
+        }
+        val width = stored?.width?.takeIf { it > 0 } ?: size.widthPx
+        val bitmap = engine.renderPage(index, width) ?: return null
         val flat = flattenOnWhite(bitmap)
         bitmap.recycle()
         val ok = FileOutputStream(target).use { flat.compress(Bitmap.CompressFormat.JPEG, size.jpegQuality, it) }

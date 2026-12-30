@@ -36,7 +36,7 @@ enum class ScanOutputSize(val maxSide: Int, val jpegQuality: Int) {
     MEDIUM(MEDIUM_SIDE, MEDIUM_QUALITY),
     LARGE(LARGE_SIDE, LARGE_QUALITY),
 
-    /** A4 at 300 dpi: for small print and maps. Needs a lot of memory, so it is only used with [outputSizeForHeap]. */
+    /** A4 at 400 dpi (the fallback [LARGE] is 300 dpi); only used on a big heap, see [outputSizeForHeap]. */
     MAX(MAX_SIDE, MAX_QUALITY),
     ;
 
@@ -44,18 +44,18 @@ enum class ScanOutputSize(val maxSide: Int, val jpegQuality: Int) {
     fun saferOnMemory(): ScanOutputSize? = if (this == MAX) LARGE else null
 }
 
-/** Best stored-scan size the device's memory allows: [ScanOutputSize.MAX] needs ~200 MB for one page at once. */
+/** Best stored-scan size the device's memory allows: [ScanOutputSize.MAX] needs ~250 MB for one page at once. */
 fun outputSizeForHeap(maxHeapBytes: Long): ScanOutputSize =
     if (maxHeapBytes >= MAX_SIZE_MIN_HEAP) ScanOutputSize.MAX else ScanOutputSize.LARGE
 
 private const val MAX_SIZE_MIN_HEAP = 400L * 1024 * 1024
-private const val MAX_SIDE = 3508
+private const val MAX_SIDE = 4677
 private const val MAX_QUALITY = 85
 private const val SMALL_SIDE = 1280
 private const val SMALL_QUALITY = 60
 private const val MEDIUM_SIDE = 1754
 private const val MEDIUM_QUALITY = 75
-private const val LARGE_SIDE = 2480
+private const val LARGE_SIDE = 3508
 private const val LARGE_QUALITY = 85
 
 /** Rotation in degrees clockwise, always one of 0/90/180/270. */
