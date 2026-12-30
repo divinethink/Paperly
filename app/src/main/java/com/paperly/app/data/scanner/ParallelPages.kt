@@ -6,6 +6,7 @@ import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 private const val MAX_WORKERS = 3
+
 // the filter's working arrays for a 4:3 page: about 10 bytes x 3/4 of the long side squared
 private const val BYTES_PER_SQUARE_SIDE_X2 = 15L
 private const val HEAP_SHARE_NUM = 3L // pages may use 3/4 of the app heap
