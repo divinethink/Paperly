@@ -21,6 +21,7 @@ import com.paperly.app.domain.scanner.asFreshScan
 import com.paperly.app.domain.scanner.batchLook
 import com.paperly.app.domain.scanner.canDeleteAt
 import com.paperly.app.domain.scanner.cropNextAction
+import com.paperly.app.domain.scanner.cropReset
 import com.paperly.app.domain.scanner.moved
 import com.paperly.app.domain.scanner.toggledBw
 import com.paperly.app.domain.scanner.withFilter
@@ -111,6 +112,7 @@ class ScanEditViewModel @Inject constructor(
     private var sourceBitmap: Bitmap? = null
     private var previewJob: Job? = null
     private var thumbKey: ThumbKey? = null
+    private val cropSuggested = HashSet<String>() // pages whose starting frame was already looked for
     private val filterBeforeBw = HashMap<String, ScanFilter>() // per page (source index / added name), not saved
 
     init {
@@ -209,7 +211,10 @@ class ScanEditViewModel @Inject constructor(
     fun applyBatch(filter: ScanFilter, color: BatchColor, border: Boolean) {
         val look = batchLook(filter, color)
         _state.update {
-            it.copy(pages = it.pages.withFilterFrom(it.batchStart, look), batchPending = false, dirty = true)
+            val pages = it.pages.withFilterFrom(it.batchStart, look)
+            // "Border adjustment" off = whole pictures, so a suggested frame is dropped
+            val kept = if (border) pages else pages.mapIndexed { i, p -> if (i < it.batchStart) p else p.cropReset() }
+            it.copy(pages = kept, batchPending = false, dirty = true)
         }
         if (!border) save()
     }
@@ -339,10 +344,22 @@ class ScanEditViewModel @Inject constructor(
             val file = _state.value.page?.let { repository.pageFile(documentId, it) }
             val source = file?.let { decodeOrNull(it) }
             sourceBitmap = source
+            if (source != null) frameThePaper(source)
             _state.update { it.copy(source = source?.asImageBitmap(), loading = false) }
             // Walking through the crops of a batch: the filtered preview is not shown, so it is not rendered.
             if (!(_state.value.stepThrough && _state.value.cropping)) renderInto(_state)
         }
+    }
+
+    /** New pictures only, once per page: the crop step starts with the frame around the paper. */
+    private suspend fun frameThePaper(source: Bitmap) {
+        val state = _state.value
+        val page = state.page ?: return
+        val fresh = (isNewScan || page.isAdded) && state.cropping && page.quad == ScanQuad.FULL
+        if (!fresh || !cropSuggested.add(page.added ?: page.index.toString())) return
+        val quad = suggestCrop(source) ?: return
+        val framed = page.withQuad(quad)
+        _state.update { if (it.page == page) it.copy(pages = it.pages.replaced(it.current, framed)) else it }
     }
 
     private fun refreshPreview() {
@@ -388,8 +405,10 @@ class ScanEditViewModel @Inject constructor(
 
 private data class ThumbKey(val page: Int, val quad: ScanQuad, val rotation: Int)
 
-private fun ScanEditUi.withPage(page: ScanEditPage) =
-    copy(pages = pages.mapIndexed { position, old -> if (position == current) page else old }, dirty = true)
+private fun ScanEditUi.withPage(page: ScanEditPage) = copy(pages = pages.replaced(current, page), dirty = true)
+
+private fun List<ScanEditPage>.replaced(at: Int, page: ScanEditPage) =
+    mapIndexed { position, old -> if (position == at) page else old }
 
 private suspend fun decodeOrNull(file: File): Bitmap? =
     withContext(Dispatchers.IO) {
